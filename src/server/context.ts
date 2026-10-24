@@ -13,4 +13,6 @@ export interface AppContext {
   auth: AuthService;
   /** Hàm "bây giờ" – override trong test */
   now: () => Date;
+  /** fetch dùng cho các dịch vụ ngoài (Zalo) – override trong test */
+  fetch: typeof globalThis.fetch;
 }

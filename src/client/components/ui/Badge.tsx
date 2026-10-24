@@ -72,8 +72,15 @@ export function Badge({ tone = 'neutral', variant = 'soft', size = 'md', dot, ic
   );
 }
 
+export interface CountBadgeProps extends HTMLAttributes<HTMLSpanElement> {
+  count: number;
+  /** Vượt quá hiển thị "99+" */
+  max?: number;
+  tone?: BadgeTone;
+}
+
 /** Số đếm nhỏ (trên icon chuông, tab…) */
-export function CountBadge({ count, max = 99, tone = 'danger', className }: { count: number; max?: number; tone?: BadgeTone; className?: string }) {
+export function CountBadge({ count, max = 99, tone = 'danger', className, ...rest }: CountBadgeProps) {
   if (count <= 0) return null;
   return (
     <span
@@ -82,6 +89,7 @@ export function CountBadge({ count, max = 99, tone = 'danger', className }: { co
         solid[tone],
         className,
       )}
+      {...rest}
     >
       {count > max ? `${max}+` : count}
     </span>

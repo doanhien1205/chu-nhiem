@@ -560,3 +560,86 @@ export interface ImportResult {
   skipped: number;
   errors: Array<{ row: number; message: string }>;
 }
+
+// ---------- DTO bổ sung (dùng chung client/server) ----------
+/** GET /settings */
+export interface AppSettings {
+  alertThresholds: AlertThresholds;
+  thiDua: ThiDuaConfig;
+  zalo: {
+    provider: Channel;
+    oa: {
+      appId: string;
+      oaId: string;
+      hasAppSecret: boolean;
+      hasAccessToken: boolean;
+      hasRefreshToken: boolean;
+      expiresAt: string | null;
+      oaName: string | null;
+    };
+    zns: { enabled: boolean };
+  };
+  security: { hasPassword: boolean; passwordFromEnv: boolean };
+}
+
+/** POST /messages/preview */
+export interface MessagePreview {
+  body: string;
+  recipients: Array<{
+    guardianId: number;
+    name: string;
+    relation: GuardianRelation;
+    phone: string;
+    zaloPhone: string;
+    zaloUserId: string | null;
+    notify: boolean;
+    isPrimary: boolean;
+  }>;
+}
+
+/** GET /zalo/oauth/url */
+export interface ZaloOAuthUrl {
+  url: string;
+  state: string;
+}
+
+/** GET /zalo/zns/templates */
+export interface ZnsTemplateInfo {
+  templateId: string;
+  templateName: string;
+  status: string;
+  params: Array<{ name: string; type?: string; require?: boolean }>;
+}
+
+/** POST /zalo/followers/sync */
+export interface ZaloSyncResult {
+  total: number;
+  matched: number;
+}
+
+/** POST /zalo/test-send */
+export type ZaloTestSendResult = Pick<SendResult, 'status' | 'channel' | 'deepLink' | 'error'>;
+
+export interface OkResult {
+  ok: true;
+}
+
+/** Bộ lọc danh sách vi phạm */
+export interface ViolationFilters {
+  from?: string;
+  to?: string;
+  studentId?: number;
+  severity?: Severity;
+}
+
+/** Bộ lọc lịch sử tin nhắn */
+export interface MessageFilters {
+  status?: MessageStatus;
+  studentId?: number;
+}
+
+/** Bộ lọc danh sách học sinh */
+export interface StudentFilters {
+  status?: StudentStatus | 'all';
+  q?: string;
+}

@@ -17,6 +17,8 @@ export interface CreateAppOptions {
   databasePath?: string;
   now?: () => Date;
   quiet?: boolean;
+  /** fetch giả lập cho test các dịch vụ ngoài */
+  fetch?: typeof globalThis.fetch;
 }
 
 export function createApp(opts: CreateAppOptions = {}): { app: Hono; ctx: AppContext } {
@@ -24,7 +26,15 @@ export function createApp(opts: CreateAppOptions = {}): { app: Hono; ctx: AppCon
   const { db, sqlite } = openDatabase(opts.databasePath ?? config.databasePath);
   const settings = new SettingsService(db);
   const auth = new AuthService(config, settings);
-  const ctx: AppContext = { db, sqlite, config, settings, auth, now: opts.now ?? (() => new Date()) };
+  const ctx: AppContext = {
+    db,
+    sqlite,
+    config,
+    settings,
+    auth,
+    now: opts.now ?? (() => new Date()),
+    fetch: opts.fetch ?? ((input, init) => globalThis.fetch(input, init)),
+  };
 
   const app = new Hono();
   if (!opts.quiet && config.nodeEnv !== 'test') app.use(logger());

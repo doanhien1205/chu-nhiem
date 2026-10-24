@@ -4,11 +4,12 @@ import type { AppContext } from '../context';
 import { passwordUpdateSchema, settingsUpdateSchema } from '../../shared/schemas';
 import { DEFAULT_ALERT_THRESHOLDS, DEFAULT_THIDUA, SETTING_KEYS } from '../services/settings';
 import { unauthorized, zodHook } from '../lib/errors';
+import type { AppSettings } from '../../shared/types';
 
 export function settingsRoutes(ctx: AppContext): Hono {
   const r = new Hono();
 
-  const snapshot = () => {
+  const snapshot = (): AppSettings => {
     const oa = ctx.settings.zaloOa();
     return {
       alertThresholds: ctx.settings.alertThresholds(),
@@ -26,7 +27,7 @@ export function settingsRoutes(ctx: AppContext): Hono {
         },
         zns: ctx.settings.zaloZns(),
       },
-      security: { requiresPassword: ctx.auth.requiresPassword(), passwordFromEnv: Boolean(ctx.config.appPassword) },
+      security: { hasPassword: ctx.auth.requiresPassword(), passwordFromEnv: Boolean(ctx.config.appPassword) },
     };
   };
 

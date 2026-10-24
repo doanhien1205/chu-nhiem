@@ -3,13 +3,15 @@ import type { Period, Semester } from '../../shared/types';
 /** Bộ lọc dùng cho khoá truy vấn – giá trị rỗng được chuẩn hoá về undefined để khoá ổn định. */
 export type KeyFilters = Record<string, string | number | boolean | null | undefined>;
 
-function norm(filters?: KeyFilters): KeyFilters {
+/** Chấp nhận mọi object bộ lọc (interface không có index signature) và chỉ giữ giá trị nguyên thuỷ. */
+function norm(filters?: object): KeyFilters {
   const out: KeyFilters = {};
   if (!filters) return out;
-  for (const k of Object.keys(filters).sort()) {
-    const v = filters[k];
+  const rec = filters as Record<string, unknown>;
+  for (const k of Object.keys(rec).sort()) {
+    const v = rec[k];
     if (v === undefined || v === null || v === '') continue;
-    out[k] = v;
+    if (typeof v === 'string' || typeof v === 'number' || typeof v === 'boolean') out[k] = v;
   }
   return out;
 }
@@ -28,7 +30,7 @@ export const keys = {
   /** Tiền tố cho mọi dữ liệu thuộc một lớp */
   classScope: (classId: number) => ['classes', classId] as const,
 
-  students: (classId: number, params?: KeyFilters) => ['classes', classId, 'students', norm(params)] as const,
+  students: (classId: number, params?: object) => ['classes', classId, 'students', norm(params)] as const,
   studentsScope: (classId: number) => ['classes', classId, 'students'] as const,
   student: (id: number) => ['students', id] as const,
   studentScores: (id: number) => ['students', id, 'scores'] as const,
@@ -44,7 +46,7 @@ export const keys = {
 
   violationTypes: (classId: number | null) => ['violation-types', classId ?? 'shared'] as const,
   violationTypesScope: () => ['violation-types'] as const,
-  violations: (classId: number, filters?: KeyFilters) => ['classes', classId, 'violations', norm(filters)] as const,
+  violations: (classId: number, filters?: object) => ['classes', classId, 'violations', norm(filters)] as const,
   violationsScope: (classId: number) => ['classes', classId, 'violations'] as const,
   disciplineSummary: (classId: number, from?: string, to?: string) =>
     ['classes', classId, 'discipline', 'summary', norm({ from, to })] as const,
@@ -60,7 +62,7 @@ export const keys = {
   alerts: (classId: number, includeDismissed = false) => ['classes', classId, 'alerts', { includeDismissed }] as const,
   alertsScope: (classId: number) => ['classes', classId, 'alerts'] as const,
 
-  messages: (classId: number, filters?: KeyFilters) => ['classes', classId, 'messages', norm(filters)] as const,
+  messages: (classId: number, filters?: object) => ['classes', classId, 'messages', norm(filters)] as const,
   messagesScope: (classId: number) => ['classes', classId, 'messages'] as const,
   templates: () => ['message-templates'] as const,
 
