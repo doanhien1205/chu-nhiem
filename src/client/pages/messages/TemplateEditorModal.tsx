@@ -152,18 +152,19 @@ function TemplateEditorInner({ template, existingKeys, showZns, saving, onClose,
             <Input label="Tên mẫu" required value={form.name} onChange={(e) => set('name', e.target.value)} error={errors.name} maxLength={100} autoFocus={!isNew} />
           </div>
 
-          <Textarea
-            ref={bodyRef}
-            label="Nội dung"
-            required
-            rows={10}
-            value={form.body}
-            onChange={(e) => set('body', e.target.value)}
-            error={errors.body}
-            maxLength={4000}
-            showCount
-            className="font-mono text-[13px]"
-          />
+          <div ref={bodyWrapRef}>
+            <Textarea
+              label="Nội dung"
+              required
+              rows={10}
+              value={form.body}
+              onChange={(e) => set('body', e.target.value)}
+              error={errors.body}
+              maxLength={4000}
+              showCount
+              className="font-mono text-[13px]"
+            />
+          </div>
 
           <div>
             <p className="mb-1.5 text-xs font-semibold tracking-wide text-fg-muted uppercase">Chèn placeholder</p>

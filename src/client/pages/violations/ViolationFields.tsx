@@ -31,6 +31,8 @@ export interface ViolationFieldsProps {
   disabled?: boolean;
   /** Ẩn checkbox "Đã thông báo phụ huynh" (modal sửa dùng DateCheckbox riêng) */
   hideParentNotified?: boolean;
+  /** Id vi phạm đang sửa – loại khỏi lịch sử khi gợi ý biện pháp */
+  excludeViolationId?: number;
 }
 
 interface SuggestionRow {
@@ -51,6 +53,7 @@ export function ViolationFields({
   teacherName,
   disabled,
   hideParentNotified,
+  excludeViolationId,
 }: ViolationFieldsProps) {
   const [suggesting, setSuggesting] = useState(false);
   const [suggestion, setSuggestion] = useState<SuggestionRow[] | null>(null);
@@ -82,7 +85,7 @@ export function ViolationFields({
       const rows = await Promise.all(
         studentIds.map(async (studentId) => ({
           studentId,
-          result: await suggestMeasure(classId, { studentId, severity: values.severity, date: values.date }),
+          result: await suggestMeasure(classId, { studentId, severity: values.severity, date: values.date, excludeId: excludeViolationId }),
         })),
       );
       setSuggestion(rows);

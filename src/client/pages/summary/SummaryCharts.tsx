@@ -120,7 +120,7 @@ function LevelLegend({ theme }: { theme: ChartTheme }) {
   );
 }
 
-function LevelTooltip(props: TooltipContentProps<number, string> & { theme: ChartTheme }) {
+function LevelTooltip(props: TooltipContentProps & { theme: ChartTheme }) {
   const row = rowOf<LevelRow>(props.payload);
   if (!props.active || !row) return null;
   return (
@@ -236,7 +236,7 @@ interface SubjectRow {
   lt5: number;
 }
 
-function SubjectTooltip(props: TooltipContentProps<number, string> & { theme: ChartTheme }) {
+function SubjectTooltip(props: TooltipContentProps & { theme: ChartTheme }) {
   const row = rowOf<SubjectRow>(props.payload);
   if (!props.active || !row) return null;
   return (
@@ -393,7 +393,7 @@ interface BinRow {
   count: number;
 }
 
-function HistTooltip(props: TooltipContentProps<number, string>) {
+function HistTooltip(props: TooltipContentProps) {
   const row = rowOf<BinRow>(props.payload);
   if (!props.active || !row) return null;
   return <TipBox title={`ĐTB ${row.label}`} rows={[{ key: 'n', label: 'học sinh', value: row.count }]} />;

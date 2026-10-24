@@ -2,8 +2,7 @@ import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import { Search, X } from 'lucide-react';
 import type { Student } from '../../../shared/types';
 import { Button } from '../../components/ui/Button';
-import { Field } from '../../components/ui/Field';
-import { controlClass, controlSize } from '../../components/ui/Field';
+import { controlClass, controlSize, Field } from '../../components/ui/Field';
 import { cn } from '../../lib/cn';
 import { matchesSearch } from '../../lib/format';
 

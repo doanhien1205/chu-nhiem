@@ -39,7 +39,9 @@ export function WeeklyTab() {
     return pts.length ? pts[Math.min(2, pts.length - 1)]! : null;
   }, [byStudent]);
   const isLow = (r: StudentRow) => lowCut !== null && r.violations > 0 && r.thiDuaPoints <= lowCut;
-  const isTop = (r: StudentRow) => r.rank <= 3 && r.violations === 0 ? true : r.rank <= 3;
+  // top 3 hạng – không tô khi quá nhiều em đồng hạng (vd cả lớp cùng 100 điểm)
+  const topCount = byStudent.filter((r) => r.rank <= 3).length;
+  const isTop = (r: StudentRow) => r.rank <= 3 && topCount <= Math.max(3, Math.ceil(byStudent.length / 3));
 
   const studentColumns: Column<StudentRow>[] = [
     {

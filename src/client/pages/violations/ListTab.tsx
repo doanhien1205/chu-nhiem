@@ -142,7 +142,6 @@ export function ListTab() {
       nowrap: true,
       cell: (v) => (
         <div className="flex items-center justify-end gap-0.5">
-          <Button size="icon-sm" variant="ghost" aria-label="Gửi Zalo" title="Gửi Zalo cho phụ huynh" onClick={() => undefined} className="hidden" />
           <Link
             to={zaloLink({ studentId: v.studentId, template: 'vi_pham', violationId: v.id })}
             className="inline-flex size-8 items-center justify-center rounded-md text-fg-muted hover:bg-surface-muted hover:text-brand-600"
@@ -302,6 +301,7 @@ function ViolationEditModal({ violation, onClose }: { violation: ViolationWithSt
           teacherName={classInfo.teacherName}
           disabled={update.isPending}
           hideParentNotified
+          excludeViolationId={violation.id}
         />
         <fieldset className="flex flex-col gap-2 rounded-lg border border-border p-4">
           <legend className="px-1 text-sm font-medium">Theo dõi chấp hành</legend>

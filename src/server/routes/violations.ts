@@ -99,12 +99,15 @@ function dateRangeQuery(c: Context, fallback: { from: string; to: string }): { f
   return { from, to };
 }
 
-/** Body JSON thô (để quyết định schema trước khi validate); JSON hỏng → 400 */
+/** Body JSON thô (để quyết định schema trước khi validate); body rỗng → {}; JSON hỏng → 400 */
 async function readJsonBody(c: Context): Promise<unknown> {
-  const raw: unknown = await c.req.json().catch(() => {
+  const text = await c.req.text();
+  if (!text.trim()) return {};
+  try {
+    return (JSON.parse(text) as unknown) ?? {};
+  } catch {
     throw badRequest('Nội dung JSON không hợp lệ');
-  });
-  return raw ?? {};
+  }
 }
 
 const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);

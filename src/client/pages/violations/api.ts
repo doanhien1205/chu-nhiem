@@ -20,6 +20,8 @@ export interface SuggestMeasureBody {
   studentId: number;
   severity: Severity;
   date: string;
+  /** vi phạm đang sửa – máy chủ bỏ qua khi xét lịch sử */
+  excludeId?: number;
 }
 
 /** Gợi ý biện pháp kỷ luật theo TT19/2025 Điều 15 (máy chủ xét các biện pháp trước đó của học sinh). */

@@ -4,13 +4,12 @@ import type { AppContext } from '../context';
 import { retestBulkSchema, scoreBulkSchema } from '../../shared/schemas';
 import { currentSemester } from '../../shared/dates';
 import type { Period, ScoreSheet, Semester } from '../../shared/types';
-import { badRequest, notFound } from '../lib/errors';
-import { zodHook } from '../lib/errors';
+import { badRequest, notFound, zodHook } from '../lib/errors';
 import { todayVN, toInt } from '../lib/util';
 import { idParam, queryFlag } from '../lib/validation';
 import { requireClassRow } from '../services/classes';
 import { listSubjects } from '../services/defaults';
-import { toClassInfo } from '../services/mappers';
+import { toClassInfo, type ClassRow } from '../services/mappers';
 import { loadClassResults } from '../services/results';
 import { readUploadedWorkbook, workbookToBuffer, xlsxResponse } from '../services/excel';
 import {
@@ -24,7 +23,6 @@ import {
   singleSheetKey,
 } from '../services/scores';
 import { buildScoreExport, buildScoreTemplate, exportFilename, importScoresFromWorkbook, templateFilename } from '../services/scoreExcel';
-import type { ClassRow } from '../services/mappers';
 
 /** `semester` = 1 | 2; thiếu → học kì hiện tại theo mốc của lớp và ngày hôm nay (giờ VN) */
 function parseSemester(raw: string | undefined | null, cls: ClassRow, ctx: AppContext): Semester {
