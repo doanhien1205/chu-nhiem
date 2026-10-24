@@ -539,6 +539,12 @@ export interface ZaloStatus {
     hasRefreshToken: boolean;
     expiresAt: string | null;
     oaName: string | null;
+    hasAppSecret: boolean;
+    hasOaSecretKey: boolean;
+    /** URL webhook cần khai báo trên Zalo for Developers */
+    webhookUrl: string;
+    /** redirect_uri cần khai báo cho OAuth */
+    redirectUri: string;
   };
   zns: { enabled: boolean };
   followers: number;
@@ -572,6 +578,7 @@ export interface AppSettings {
       appId: string;
       oaId: string;
       hasAppSecret: boolean;
+      hasOaSecretKey: boolean;
       hasAccessToken: boolean;
       hasRefreshToken: boolean;
       expiresAt: string | null;

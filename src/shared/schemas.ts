@@ -251,6 +251,8 @@ export const zaloConfigSchema = z.object({
       oaId: z.string().trim().max(50).optional(),
       accessToken: z.string().trim().max(4000).optional(),
       refreshToken: z.string().trim().max(4000).optional(),
+      /** OA secret key – kiểm tra chữ ký webhook */
+      oaSecretKey: z.string().trim().max(200).optional(),
     })
     .optional(),
   zns: z.object({ enabled: z.boolean().optional() }).optional(),

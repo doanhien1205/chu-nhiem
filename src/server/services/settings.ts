@@ -27,6 +27,10 @@ export interface ZaloOaSettings {
   /** ISO thời điểm access token hết hạn */
   expiresAt: string | null;
   oaName: string | null;
+  /** OA secret key (trang cài đặt webhook của OA) – dùng kiểm tra chữ ký X-ZEvent-Signature */
+  oaSecretKey: string;
+  /** Trạng thái OAuth đang chờ callback (PKCE) */
+  oauthState: { state: string; codeVerifier: string; createdAt: string } | null;
 }
 export interface ZaloZnsSettings {
   enabled: boolean;
@@ -92,6 +96,8 @@ export class SettingsService {
       refreshToken: '',
       expiresAt: null,
       oaName: null,
+      oaSecretKey: '',
+      oauthState: null,
     });
   }
   zaloZns(): ZaloZnsSettings {
