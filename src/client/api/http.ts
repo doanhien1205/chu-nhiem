@@ -15,6 +15,12 @@ export interface ApiInit extends Omit<RequestInit, 'body'> {
   body?: BodyInit | null;
   /** Tham số truy vấn; bỏ qua giá trị null/undefined/''. */
   query?: QueryParams;
+  /**
+   * Không phát sự kiện `auth:required` khi máy chủ trả 401.
+   * Dùng cho cổng phụ huynh (phiên riêng, cookie `cn_portal`) – 401 ở đó chỉ có nghĩa "phụ huynh chưa đăng nhập",
+   * không được buộc GVCN đăng nhập lại.
+   */
+  silent401?: boolean;
 }
 
 /** Lỗi API chuẩn hoá – đọc từ body `{ error: { code, message, details } }`. */
@@ -111,7 +117,7 @@ async function toError(res: Response): Promise<ApiClientError> {
 }
 
 async function doFetch(path: string, init: ApiInit = {}): Promise<Response> {
-  const { json, query, body, headers, ...rest } = init;
+  const { json, query, body, headers, silent401, ...rest } = init;
   const h = new Headers(headers);
   h.set('Accept', 'application/json, */*');
   let finalBody: BodyInit | null | undefined = body;
@@ -136,7 +142,7 @@ async function doFetch(path: string, init: ApiInit = {}): Promise<Response> {
 
   if (!res.ok) {
     const err = await toError(res);
-    if (res.status === 401) {
+    if (res.status === 401 && !silent401) {
       window.dispatchEvent(new CustomEvent(AUTH_REQUIRED_EVENT, { detail: { path } }));
     }
     throw err;

@@ -7,17 +7,20 @@ import {
   ChartColumn,
   ClipboardList,
   LayoutDashboard,
+  LayoutGrid,
   LogOut,
   Menu,
   MessageCircle,
+  NotebookPen,
   PanelLeftClose,
   PanelLeftOpen,
   Settings,
   ShieldAlert,
   Users,
+  Wallet,
   X,
 } from 'lucide-react';
-import { useAlerts, useClasses, useSetCurrentClass } from '../../api/hooks';
+import { useAlerts, useClasses, useLeaveRequests, useSetCurrentClass } from '../../api/hooks';
 import { cn } from '../../lib/cn';
 import { formatWeekdayDate } from '../../lib/format';
 import { semesterLabel } from '../../lib/semester';
@@ -30,24 +33,33 @@ import { useToast } from '../ui/Toast';
 import { Tooltip } from '../ui/Tooltip';
 import { APP_NAME, BrandMark } from './CenteredScreen';
 
+/** Loại badge trên mục điều hướng: cảnh báo chưa xử lý / đơn xin phép chờ duyệt */
+type NavBadge = 'alerts' | 'leave';
+
 interface NavItem {
   to: string;
   label: string;
   icon: ReactNode;
   end?: boolean;
   /** Khoá để gắn badge */
-  badge?: 'alerts';
+  badge?: NavBadge;
 }
+
+/** Nhãn đọc màn hình cho badge (số đếm chèn ở đầu) */
+const BADGE_LABEL: Record<NavBadge, string> = { alerts: 'cảnh báo chưa xử lý', leave: 'đơn xin phép chờ duyệt' };
 
 export const NAV_ITEMS: NavItem[] = [
   { to: '/', label: 'Tổng quan', icon: <LayoutDashboard />, end: true },
   { to: '/hoc-sinh', label: 'Học sinh', icon: <Users /> },
+  { to: '/so-do-lop', label: 'Sơ đồ lớp', icon: <LayoutGrid /> },
   { to: '/diem', label: 'Bảng điểm', icon: <ClipboardList /> },
   { to: '/vi-pham', label: 'Vi phạm & kỷ luật', icon: <ShieldAlert /> },
   { to: '/chuyen-can', label: 'Chuyên cần', icon: <CalendarCheck /> },
   { to: '/ren-luyen', label: 'Rèn luyện', icon: <Award /> },
   { to: '/tong-hop', label: 'Tổng hợp', icon: <ChartColumn /> },
   { to: '/canh-bao', label: 'Cảnh báo', icon: <Bell />, badge: 'alerts' },
+  { to: '/quy-lop', label: 'Quỹ lớp', icon: <Wallet /> },
+  { to: '/so-chu-nhiem', label: 'Sổ chủ nhiệm', icon: <NotebookPen />, badge: 'leave' },
   { to: '/tin-nhan', label: 'Tin nhắn Zalo', icon: <MessageCircle /> },
   { to: '/cai-dat', label: 'Cài đặt', icon: <Settings /> },
 ];
@@ -62,6 +74,8 @@ export function AppShell() {
   const { classId } = useCurrentClass();
   const alerts = useAlerts(classId);
   const pendingAlerts = alerts.data?.filter((a) => !a.dismissed).length ?? 0;
+  const pendingLeave = useLeaveRequests(classId, { status: 'cho_duyet' });
+  const pendingLeaveCount = pendingLeave.data?.length ?? 0;
 
   // đóng drawer khi đổi trang
   useEffect(() => {
@@ -78,7 +92,11 @@ export function AppShell() {
     return () => document.removeEventListener('keydown', onKey);
   }, [mobileOpen]);
 
-  const badgeCount = (item: NavItem) => (item.badge === 'alerts' ? pendingAlerts : 0);
+  const badgeCount = (item: NavItem) => {
+    if (item.badge === 'alerts') return pendingAlerts;
+    if (item.badge === 'leave') return pendingLeaveCount;
+    return 0;
+  };
 
   return (
     <div className="flex h-dvh overflow-hidden bg-surface-sunken">
@@ -192,7 +210,7 @@ function SidebarLink({ item, collapsed, count }: { item: NavItem; collapsed: boo
             <CountBadge
               count={count}
               className={cn(collapsed && 'absolute -top-0.5 -right-0.5')}
-              aria-label={`${count} cảnh báo chưa xử lý`}
+              aria-label={`${count} ${BADGE_LABEL[item.badge ?? 'alerts']}`}
             />
           )}
         </>

@@ -1,4 +1,13 @@
 import type { Period, Semester } from '../../shared/types';
+import type {
+  ActivityFilters,
+  ContactLogFilters,
+  DeviceReadingFilters,
+  FundTransactionFilters,
+  JournalFilters,
+  LeaveRequestFilters,
+  TimelineFilters,
+} from './types';
 
 /** Bộ lọc dùng cho khoá truy vấn – giá trị rỗng được chuẩn hoá về undefined để khoá ổn định. */
 export type KeyFilters = Record<string, string | number | boolean | null | undefined>;
@@ -77,6 +86,64 @@ export const keys = {
   summary: (classId: number, period: Period) => ['classes', classId, 'summary', period] as const,
   summaryScope: (classId: number) => ['classes', classId, 'summary'] as const,
   report: (studentId: number, period: Period) => ['students', studentId, 'report', period] as const,
+
+  // ---------- Mở rộng (docs/DESIGN.md mục 9) ----------
+  // Sơ đồ chỗ ngồi
+  seatingLayouts: (classId: number) => ['classes', classId, 'seating', 'layouts'] as const,
+  seatingOverlay: (classId: number, date?: string) => ['classes', classId, 'seating', 'overlay', norm({ date })] as const,
+  /** Mọi dữ liệu sơ đồ của lớp (danh sách + phủ trạng thái) */
+  seatingScope: (classId: number) => ['classes', classId, 'seating'] as const,
+  /** Một sơ đồ cụ thể (GET /seating/:id) – không theo lớp */
+  seatingLayout: (id: number) => ['seating', id] as const,
+  seatingLayoutScope: () => ['seating'] as const,
+
+  // Thiết bị & check-in
+  devices: (classId: number) => ['classes', classId, 'devices'] as const,
+  deviceReadings: (id: number, filters?: DeviceReadingFilters) => ['devices', id, 'readings', norm(filters)] as const,
+  deviceReadingsScope: (id?: number) => (id === undefined ? (['devices'] as const) : (['devices', id] as const)),
+  checkins: (classId: number, date?: string) => ['classes', classId, 'checkins', norm({ date })] as const,
+  checkinsScope: (classId: number) => ['classes', classId, 'checkins'] as const,
+
+  // Quỹ lớp
+  fundSummary: (classId: number) => ['classes', classId, 'fund', 'summary'] as const,
+  fundItems: (classId: number, includeInactive = false) => ['classes', classId, 'fund', 'items', { includeInactive }] as const,
+  fundItemsScope: (classId: number) => ['classes', classId, 'fund', 'items'] as const,
+  /** Trạng thái một khoản thu (GET /fund/items/:id/status) – không theo lớp */
+  fundItemStatus: (id: number) => ['fund', 'items', id, 'status'] as const,
+  fundItemStatusScope: () => ['fund'] as const,
+  fundStudents: (classId: number) => ['classes', classId, 'fund', 'students'] as const,
+  fundTransactions: (classId: number, filters?: FundTransactionFilters) =>
+    ['classes', classId, 'fund', 'transactions', norm(filters)] as const,
+  fundTransactionsScope: (classId: number) => ['classes', classId, 'fund', 'transactions'] as const,
+  /** Mọi dữ liệu quỹ của lớp */
+  fundScope: (classId: number) => ['classes', classId, 'fund'] as const,
+
+  // Dấu vết số
+  activity: (classId: number, filters?: ActivityFilters) => ['classes', classId, 'activity', norm(filters)] as const,
+  activityScope: (classId: number) => ['classes', classId, 'activity'] as const,
+  timeline: (studentId: number, filters?: TimelineFilters) =>
+    ['students', studentId, 'timeline', norm({ ...filters, kinds: filters?.kinds?.join(',') })] as const,
+  timelineScope: (studentId: number) => ['students', studentId, 'timeline'] as const,
+  contactLogs: (classId: number, filters?: ContactLogFilters) => ['classes', classId, 'contact-logs', norm(filters)] as const,
+  contactLogsScope: (classId: number) => ['classes', classId, 'contact-logs'] as const,
+  organization: (classId: number) => ['classes', classId, 'organization'] as const,
+
+  // Sổ chủ nhiệm, thông báo, xin phép, sổ đầu bài
+  journal: (classId: number, filters?: JournalFilters) => ['classes', classId, 'journal', 'entries', norm(filters)] as const,
+  weekSummary: (classId: number, weekStart?: string) => ['classes', classId, 'journal', 'week-summary', norm({ weekStart })] as const,
+  /** Nhật ký + tổng hợp tuần */
+  journalScope: (classId: number) => ['classes', classId, 'journal'] as const,
+  announcements: (classId: number, includeExpired = false) => ['classes', classId, 'announcements', { includeExpired }] as const,
+  announcementsScope: (classId: number) => ['classes', classId, 'announcements'] as const,
+  leaveRequests: (classId: number, filters?: LeaveRequestFilters) => ['classes', classId, 'leave-requests', norm(filters)] as const,
+  leaveRequestsScope: (classId: number) => ['classes', classId, 'leave-requests'] as const,
+  lessonLogs: (classId: number, from?: string, to?: string) => ['classes', classId, 'lesson-logs', 'range', norm({ from, to })] as const,
+  lessonSummary: (classId: number, from?: string, to?: string) =>
+    ['classes', classId, 'lesson-logs', 'summary', norm({ from, to })] as const,
+  lessonLogsScope: (classId: number) => ['classes', classId, 'lesson-logs'] as const,
+
+  // Cổng phụ huynh (cài đặt phía GVCN)
+  portalSettings: () => ['portal-settings'] as const,
 } as const;
 
 export type QueryKeys = typeof keys;

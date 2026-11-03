@@ -11,3 +11,7 @@ export { MessagesPage } from './MessagesPage';
 export { SettingsPage } from './SettingsPage';
 export { LoginPage } from './LoginPage';
 export { NotFoundPage } from './NotFoundPage';
+// Mở rộng (docs/DESIGN.md mục 9.6) – routes.tsx nạp trễ (React.lazy) trực tiếp từ tệp trang
+export { SeatingPage } from './SeatingPage';
+export { FundPage } from './FundPage';
+export { JournalPage } from './JournalPage';
