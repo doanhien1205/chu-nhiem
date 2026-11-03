@@ -20,6 +20,10 @@ interface PwLocator {
 }
 interface PwPage {
   goto(url: string, opts?: { waitUntil?: string; timeout?: number }): Promise<unknown>;
+  fill(selector: string, value: string): Promise<void>;
+  click(selector: string): Promise<void>;
+  waitForSelector(selector: string, opts?: { timeout?: number }): Promise<unknown>;
+  url(): string;
   waitForTimeout(ms: number): Promise<void>;
   locator(sel: string): PwLocator;
   screenshot(opts: { path: string; fullPage?: boolean }): Promise<unknown>;
@@ -27,7 +31,7 @@ interface PwPage {
   on(event: 'pageerror', cb: (e: { message: string }) => void): void;
 }
 interface PwBrowser {
-  newContext(opts?: { viewport?: { width: number; height: number }; locale?: string }): Promise<{ newPage(): Promise<PwPage> }>;
+  newContext(opts?: { viewport?: { width: number; height: number }; locale?: string; isMobile?: boolean }): Promise<{ newPage(): Promise<PwPage>; close(): Promise<void> }>;
   close(): Promise<void>;
 }
 const { chromium } = require('playwright') as { chromium: { launch(): Promise<PwBrowser> } };
@@ -116,6 +120,9 @@ async function main() {
       { name: '09-canh-bao', path: '/canh-bao', expect: ['Cảnh báo'] },
       { name: '10-tin-nhan', path: '/tin-nhan', expect: ['Tin nhắn'] },
       { name: '11-cai-dat', path: '/cai-dat', expect: ['Cài đặt'] },
+      { name: '12-so-do-lop', path: '/so-do-lop', expect: ['Sơ đồ lớp'] },
+      { name: '13-quy-lop', path: '/quy-lop', expect: ['Quỹ lớp'] },
+      { name: '14-so-chu-nhiem', path: '/so-chu-nhiem', expect: ['Sổ chủ nhiệm'] },
     ];
 
     for (const c of checks) {
@@ -139,6 +146,47 @@ async function main() {
         failures.push(`${c.name}: ${(err as Error).message}`);
         console.log(`✗ ${c.name}`);
       }
+    }
+    // ---- Cổng phụ huynh: bật qua API, đăng nhập bằng mã HS + SĐT phụ huynh chính ----
+    try {
+      await fetch(`${BASE}/api/portal-settings`, {
+        method: 'PUT',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ enabled: true, showScores: true, showSeating: true, showFund: true }),
+      });
+      const detail = (await (await fetch(`${BASE}/api/students/${firstStudent}`)).json()) as {
+        code: string;
+        fullName: string;
+        guardians: Array<{ phone: string; isPrimary: boolean }>;
+      };
+      const guardian = detail.guardians.find((g) => g.isPrimary) ?? detail.guardians[0];
+      const pctx = await browser.newContext({ viewport: { width: 414, height: 896 }, locale: 'vi-VN', isMobile: true });
+      const pp = await pctx.newPage();
+      const perrs: string[] = [];
+      pp.on('console', (m) => {
+        if (m.type() === 'error') perrs.push(m.text());
+      });
+      pp.on('pageerror', (e) => perrs.push(`pageerror: ${e.message}`));
+      await pp.goto(`${BASE}/phu-huynh`, { waitUntil: 'networkidle', timeout: 30000 });
+      await pp.waitForTimeout(500);
+      await pp.screenshot({ path: resolve(SHOTS, '20-phu-huynh-dang-nhap.png'), fullPage: true });
+      if (guardian) {
+        await pp.fill('input[name="studentCode"]', detail.code);
+        await pp.fill('input[name="phone"]', guardian.phone);
+        await pp.click('button[type="submit"]');
+        await pp.waitForTimeout(2500);
+        const text = await pp.locator('body').innerText();
+        if (!text.includes(detail.fullName)) failures.push(`20-phu-huynh: sau đăng nhập không thấy tên học sinh "${detail.fullName}"`);
+        await pp.screenshot({ path: resolve(SHOTS, '21-phu-huynh-tong-quan.png'), fullPage: true });
+        const errs = perrs.filter((e) => !/favicon|DevTools|401/i.test(e));
+        if (errs.length) failures.push(`21-phu-huynh: console lỗi: ${errs.slice(0, 3).join(' | ')}`);
+        console.log('✓ 20-21 cổng phụ huynh');
+      } else {
+        failures.push('20-phu-huynh: học sinh mẫu không có phụ huynh');
+      }
+      await pctx.close();
+    } catch (err) {
+      failures.push(`20-phu-huynh: ${(err as Error).message}`);
     }
     await browser.close();
   } finally {
