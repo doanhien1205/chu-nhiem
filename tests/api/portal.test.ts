@@ -311,6 +311,9 @@ describe('API /portal/overview', () => {
   function seedExtras(t: Seeded, student: typeof students.$inferSelect, other: typeof students.$inferSelect) {
     t.ctx.db.update(seatingLayouts).set({ isActive: false }).where(eq(seatingLayouts.classId, t.classId)).run();
     t.ctx.db.update(fundItems).set({ isActive: false }).where(eq(fundItems.classId, t.classId)).run();
+    // dữ liệu mẫu của seed-ext (thông báo, đơn xin phép) không được ảnh hưởng tới kỳ vọng của test
+    t.ctx.db.delete(announcements).where(eq(announcements.classId, t.classId)).run();
+    t.ctx.db.delete(leaveRequests).where(eq(leaveRequests.studentId, student.id)).run();
     const baseline = balanceOf(t);
     const room = { rows: 3, cols: 4, deskType: 'double', aisles: [1], teacherDesk: 'center', door: 'front-left', windowsSide: 'left' };
     const seats = [

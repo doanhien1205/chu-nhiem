@@ -4,7 +4,7 @@ import { seedDatabase } from '../../src/server/db/seed-data';
 import { activityLog, students } from '../../src/server/db/schema';
 import { compareVietnameseName } from '../../src/server/services/students';
 import { weekRange } from '../../src/shared/dates';
-import type { Alert, Checkin, SeatingLayout, SeatingOverlay, Violation } from '../../src/shared/types';
+import type { Alert, AttendanceRecord, Checkin, SeatingLayout, SeatingOverlay, Violation } from '../../src/shared/types';
 import { createTestClass, createTestStudent, json, jsonInit, makeTestApp, type ApiErrorBody, type TestApp } from './helpers';
 
 const TODAY = '2026-10-24';
@@ -400,7 +400,9 @@ describe('API sơ đồ chỗ ngồi', () => {
     expect(o1.birthdayToday).toBe(true);
     expect(o1.checkedInAt).not.toBeNull();
     expect(o1.checkedInAt! <= at).toBe(true); // check-in đầu tiên trong ngày (RFID 6:45–7:05 nếu có, không thì 07:30)
-    expect(ov.students.filter((x) => x.absentToday !== null)).toHaveLength(2);
+    // mọi học sinh có bản ghi nghỉ hôm nay (kể cả từ dữ liệu mẫu) đều được đánh dấu
+    const todayAbsent = await json<AttendanceRecord[]>(await request(`/api/classes/${classId}/attendance?from=${TODAY}&to=${TODAY}`));
+    expect(new Set(ov.students.filter((x) => x.absentToday !== null).map((x) => x.studentId))).toEqual(new Set(todayAbsent.map((a) => a.studentId)));
 
     // ngày ngoài năm học: không nghỉ, không check-in, không vi phạm tuần; HK2 chưa có điểm → averageScore null
     const far = await json<SeatingOverlay>(await request(`/api/classes/${classId}/seating/overlay?date=2027-06-01`));

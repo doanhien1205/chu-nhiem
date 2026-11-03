@@ -1,6 +1,7 @@
 /**
  * Route: thiết bị trong lớp (camera, cảm biến, đầu đọc thẻ), số liệu cảm biến và check-in thủ công.
  * Xem docs/DESIGN.md mục 9.1. Thiết bị gửi dữ liệu qua `/iot/*` (routes/iot.ts).
+ * Cấp lại mã và check-in thủ công ghi activity_log tường minh (đặt `activityLogged`); tạo/sửa/xoá thiết bị do middleware chung ghi.
  */
 import { Hono, type Context } from 'hono';
 import { zValidator } from '@hono/zod-validator';
@@ -104,6 +105,7 @@ export function deviceRoutes(ctx: AppContext): Hono {
       classId: existing.classId,
       summary: `Cấp lại mã thiết bị ${existing.name}`,
     });
+    c.set('activityLogged', true);
     return c.json({ ...deviceWithLatest(ctx.db, requireDeviceRow(ctx.db, existing.id)), token });
   });
 
@@ -111,7 +113,7 @@ export function deviceRoutes(ctx: AppContext): Hono {
   r.get('/devices/:id/readings', (c) => {
     const existing = requireDeviceRow(ctx.db, idParam(c, 'id', 'Thiết bị'));
     const limitRaw = c.req.query('limit');
-    const limit = toInt(limitRaw, DEFAULT_READINGS_LIMIT);
+    const limit = limitRaw ? toInt(limitRaw) : DEFAULT_READINGS_LIMIT;
     if (limit === undefined || limit <= 0) throw badRequest('Tham số limit không hợp lệ', { limit: limitRaw });
     return c.json(listReadings(ctx.db, existing.id, { from: c.req.query('from') || undefined, to: c.req.query('to') || undefined, limit }));
   });
@@ -151,6 +153,7 @@ export function deviceRoutes(ctx: AppContext): Hono {
         details: { studentIds: created.map((r) => r.studentId), at },
       });
     }
+    c.set('activityLogged', true); // không tạo gì mới cũng không cần middleware ghi
     return c.json(listCheckins(ctx.db, cls.id, todayVN(new Date(at))), 201);
   });
 

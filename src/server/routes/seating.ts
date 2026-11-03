@@ -1,6 +1,7 @@
 /**
  * Route: sơ đồ chỗ ngồi & lớp phủ trạng thái cho lớp học 3D. Xem docs/DESIGN.md mục 9.1.
- * Mọi thay đổi chỗ ngồi (gán, đổi, tự xếp, PUT seats) ghi activity_log (entity `seating`).
+ * Mọi thay đổi chỗ ngồi (gán, đổi, tự xếp, PUT seats) ghi activity_log tường minh (entity `seating`) và đặt
+ * `activityLogged` để middleware chung không ghi trùng; các thao tác khác (tạo/xoá/kích hoạt/nhân bản) do middleware ghi.
  */
 import { Hono, type Context } from 'hono';
 import { zValidator } from '@hono/zod-validator';
@@ -133,6 +134,7 @@ export function seatingRoutes(ctx: AppContext): Hono {
         roomChanged: Boolean(body.room),
       });
     }
+    if (changes.length) c.set('activityLogged', true);
     return c.json(requireLayout(ctx.db, existing.id));
   });
 
@@ -166,6 +168,7 @@ export function seatingRoutes(ctx: AppContext): Hono {
     const { seatId, studentId } = c.req.valid('json');
     if (studentId !== null) requireStudentsInClass(ctx.db, layout.classId, [studentId]);
     const result = assignSeat(layout, seatId, studentId, nameLookup(layout.classId));
+    c.set('activityLogged', true); // ghi tường minh bên dưới; không đổi gì thì không ghi
     if (!result.summary) return c.json(layout);
     const saved = saveSeats(layout, result.seats);
     logSeating(layout, result.summary, result.studentId, { seatId, studentId });
@@ -176,6 +179,7 @@ export function seatingRoutes(ctx: AppContext): Hono {
     const layout = requireLayout(ctx.db, idParam(c, 'id', 'Sơ đồ chỗ ngồi'));
     const { seatA, seatB } = c.req.valid('json');
     const result = swapSeats(layout, seatA, seatB, nameLookup(layout.classId));
+    c.set('activityLogged', true);
     if (!result.summary) return c.json(layout);
     const saved = saveSeats(layout, result.seats);
     logSeating(layout, result.summary, result.studentId, { seatA, seatB });
@@ -195,6 +199,7 @@ export function seatingRoutes(ctx: AppContext): Hono {
       placed: seatedIds(seats).length,
       changed: diffSeatAssignments(layout.seats, seats).length,
     });
+    c.set('activityLogged', true);
     return c.json(saved);
   });
 

@@ -131,10 +131,12 @@ export function fundRoutes(ctx: AppContext): Hono {
     if (isRecord(raw) && 'studentIds' in raw) {
       const { studentIds, ...input } = fundPaymentBulkSchema.parse(raw);
       const rows = recordPayments(ctx, item, studentIds, input);
+      c.set('activityLogged', true); // service đã ghi nhật ký tường minh
       return c.json(rows.map(toFundPayment), 201);
     }
     const input = fundPaymentInputSchema.parse(raw);
     const row = recordPayment(ctx, item, input);
+    c.set('activityLogged', true);
     return c.json(toFundPayment(row), 201);
   });
 
@@ -142,6 +144,7 @@ export function fundRoutes(ctx: AppContext): Hono {
   r.delete('/fund/payments/:id', (c) => {
     const existing = requireFundPaymentRow(ctx.db, idParam(c, 'id', 'Lần nộp tiền'));
     deletePayment(ctx, existing);
+    c.set('activityLogged', true);
     return c.json({ ok: true, id: existing.id });
   });
 
