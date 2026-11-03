@@ -93,6 +93,8 @@ export function toStudent(r: StudentRow): Student {
     joinedAt: r.joinedAt,
     leftAt: r.leftAt,
     exemptSubjectCodes: parseExemptCodes(r.exemptSubjectCodes),
+    role: (r.role || '') as Student['role'],
+    groupNo: r.groupNo ?? null,
     note: r.note,
     sortOrder: r.sortOrder,
     createdAt: r.createdAt,

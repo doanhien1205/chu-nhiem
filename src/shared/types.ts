@@ -70,6 +70,10 @@ export interface Student {
   leftAt: string | null;
   /** Mã môn được miễn học (vd ['GDTC']) – loại khỏi xét kết quả học tập */
   exemptSubjectCodes: string[];
+  /** Chức vụ trong lớp */
+  role: StudentRole;
+  /** Tổ (1..n), null = chưa xếp */
+  groupNo: number | null;
   note: string;
   sortOrder: number;
   createdAt: string;
@@ -649,4 +653,420 @@ export interface MessageFilters {
 export interface StudentFilters {
   status?: StudentStatus | 'all';
   q?: string;
+}
+
+// =====================================================================
+// Mở rộng: sơ đồ lớp 3D, thiết bị IoT, quỹ lớp, nhật ký số, cổng phụ huynh
+// =====================================================================
+
+// ---------- Tổ chức lớp ----------
+/** Chức vụ trong lớp */
+export type StudentRole =
+  | ''
+  | 'lop_truong'
+  | 'lop_pho_hoc_tap'
+  | 'lop_pho_lao_dong'
+  | 'lop_pho_van_the'
+  | 'to_truong'
+  | 'to_pho'
+  | 'thu_quy'
+  | 'sao_do';
+
+// ---------- Sơ đồ chỗ ngồi ----------
+export type DeskType = 'single' | 'double';
+export type TeacherDeskPosition = 'left' | 'center' | 'right';
+export type DoorPosition = 'front-left' | 'front-right' | 'back-left' | 'back-right';
+export type WindowsSide = 'left' | 'right' | 'both' | 'none';
+
+/** Cấu hình phòng học (lưu JSON trong seating_layouts.room) */
+export interface SeatingRoom {
+  rows: number;
+  cols: number;
+  deskType: DeskType;
+  /** chỉ số cột (0-based) mà SAU nó có lối đi */
+  aisles: number[];
+  teacherDesk: TeacherDeskPosition;
+  door: DoorPosition;
+  windowsSide: WindowsSide;
+}
+
+/** Một chỗ ngồi; với bàn đôi, side 0 = trái, 1 = phải */
+export interface Seat {
+  id: string; // vd "r0c1s0"
+  row: number;
+  col: number;
+  side: 0 | 1;
+  studentId: number | null;
+  /** cố định (không bị tự xếp lại) */
+  locked?: boolean;
+}
+
+export interface SeatingLayout {
+  id: number;
+  classId: number;
+  name: string;
+  isActive: boolean;
+  room: SeatingRoom;
+  seats: Seat[];
+  note: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export type AutoArrangeStrategy = 'alphabet' | 'alternate_gender' | 'by_group' | 'random' | 'keep_locked_shuffle';
+
+/** Trạng thái từng học sinh để phủ lên sơ đồ 3D (điểm danh hôm nay, cảnh báo, check-in...) */
+export interface SeatingOverlayStudent {
+  studentId: number;
+  name: string;
+  shortName: string;
+  gender: Gender;
+  role: StudentRole;
+  groupNo: number | null;
+  /** nghỉ hôm nay: null = có mặt */
+  absentToday: AttendanceKind | null;
+  checkedInAt: string | null;
+  alerts: { danger: number; warning: number; info: number };
+  violationsThisWeek: number;
+  /** ĐTB các môn kì hiện tại (null nếu chưa có) */
+  averageScore: number | null;
+  birthdayToday: boolean;
+}
+
+export interface SeatingOverlay {
+  date: string;
+  students: SeatingOverlayStudent[];
+}
+
+// ---------- Thiết bị IoT / camera ----------
+export type DeviceKind = 'camera' | 'sensor' | 'rfid' | 'other';
+export type StreamType = 'hls' | 'mjpeg' | 'iframe' | 'webrtc' | 'rtsp' | '';
+export type CheckinSource = 'rfid' | 'qr' | 'face' | 'manual' | 'other';
+
+export interface DevicePosition {
+  x: number;
+  y: number;
+  z: number;
+  /** góc quay quanh trục Y (độ) */
+  ry: number;
+}
+
+export interface DeviceReading {
+  id: number;
+  deviceId: number;
+  at: string;
+  metrics: Record<string, number | string | boolean>;
+}
+
+export interface ClassDevice {
+  id: number;
+  classId: number;
+  kind: DeviceKind;
+  name: string;
+  streamUrl: string;
+  streamType: StreamType;
+  /** mã thiết bị đã che (chỉ hiện 4 ký tự cuối) */
+  tokenMasked: string;
+  position: DevicePosition;
+  isActive: boolean;
+  note: string;
+  lastSeenAt: string | null;
+  createdAt: string;
+  latestReading: DeviceReading | null;
+}
+
+/** Trả về khi tạo thiết bị / cấp lại mã: có token đầy đủ (chỉ hiện một lần) */
+export interface ClassDeviceWithToken extends ClassDevice {
+  token: string;
+}
+
+export interface Checkin {
+  id: number;
+  classId: number;
+  studentId: number;
+  studentName: string;
+  at: string;
+  source: CheckinSource;
+  deviceId: number | null;
+  note: string;
+}
+
+// ---------- Quỹ lớp ----------
+export type FundItemKind = 'quy_lop' | 'bao_hiem' | 'dong_phuc' | 'hoc_pham' | 'hoat_dong' | 'khac';
+export type PaymentMethod = 'tien_mat' | 'chuyen_khoan' | 'khac';
+export type FundTransactionType = 'thu' | 'chi';
+/** Trạng thái nộp tiền của một học sinh với một khoản thu */
+export type FundPaymentStatus = 'du' | 'thieu' | 'chua' | 'mien';
+
+export interface FundItem {
+  id: number;
+  classId: number;
+  name: string;
+  kind: FundItemKind;
+  amount: number;
+  dueDate: string | null;
+  semester: Semester | null;
+  description: string;
+  isActive: boolean;
+  createdAt: string;
+}
+
+export interface FundPayment {
+  id: number;
+  itemId: number;
+  studentId: number;
+  amount: number;
+  paidAt: string;
+  method: PaymentMethod;
+  exempt: boolean;
+  note: string;
+  createdAt: string;
+}
+
+export interface FundTransaction {
+  id: number;
+  classId: number;
+  date: string;
+  type: FundTransactionType;
+  category: string;
+  amount: number;
+  description: string;
+  paymentId: number | null;
+  studentId: number | null;
+  receiptNote: string;
+  createdBy: string;
+  createdAt: string;
+}
+
+export interface FundStudentItemStatus {
+  itemId: number;
+  amountDue: number;
+  paid: number;
+  status: FundPaymentStatus;
+  payments: FundPayment[];
+}
+
+/** Trạng thái một khoản thu: tổng hợp + theo học sinh */
+export interface FundItemStatus {
+  item: FundItem;
+  expectedTotal: number;
+  collected: number;
+  paidCount: number;
+  partialCount: number;
+  unpaidCount: number;
+  exemptCount: number;
+  students: Array<{ studentId: number; studentName: string } & FundStudentItemStatus>;
+}
+
+export interface FundSummary {
+  balance: number;
+  totalThu: number;
+  totalChi: number;
+  byCategory: Array<{ category: string; type: FundTransactionType; amount: number; count: number }>;
+  byMonth: Array<{ month: string; thu: number; chi: number }>;
+  items: Array<Omit<FundItemStatus, 'students'>>;
+  recentTransactions: FundTransaction[];
+}
+
+/** Ma trận học sinh × khoản thu */
+export interface FundStudentRow {
+  studentId: number;
+  studentCode: string;
+  studentName: string;
+  items: Record<string, FundStudentItemStatus>;
+  totalDue: number;
+  totalPaid: number;
+}
+
+// ---------- Nhật ký hoạt động & liên lạc ----------
+export type ActivityActor = 'gvcn' | 'phu_huynh' | 'thiet_bi' | 'he_thong';
+
+export interface ActivityEntry {
+  id: number;
+  at: string;
+  actor: ActivityActor;
+  actorDetail: string;
+  action: string;
+  entity: string;
+  entityId: number | null;
+  classId: number | null;
+  studentId: number | null;
+  studentName?: string | null;
+  summary: string;
+  details: Record<string, unknown>;
+}
+
+export type ContactChannel = 'goi_dien' | 'gap_truc_tiep' | 'zalo' | 'hop_phu_huynh' | 'thu_giay' | 'cong_phu_huynh' | 'khac';
+export type ContactDirection = 'gvcn_den_ph' | 'ph_den_gvcn';
+
+export interface ContactLog {
+  id: number;
+  studentId: number;
+  guardianId: number | null;
+  date: string;
+  channel: ContactChannel;
+  direction: ContactDirection;
+  subject: string;
+  content: string;
+  outcome: string;
+  followUpDate: string | null;
+  createdAt: string;
+  updatedAt: string;
+  studentName?: string;
+  guardianName?: string | null;
+}
+
+export type JournalKind = 'tuan' | 'sinh_hoat_lop' | 'hop_phu_huynh' | 'su_kien' | 'ghi_chu';
+
+export interface JournalEntry {
+  id: number;
+  classId: number;
+  kind: JournalKind;
+  date: string;
+  weekStart: string | null;
+  title: string;
+  content: string;
+  planNext: string;
+  attendees: string[];
+  createdAt: string;
+  updatedAt: string;
+}
+
+export type AnnouncementAudience = 'phu_huynh' | 'hoc_sinh' | 'tat_ca';
+
+export interface Announcement {
+  id: number;
+  classId: number;
+  title: string;
+  body: string;
+  pinned: boolean;
+  audience: AnnouncementAudience;
+  publishAt: string;
+  expiresAt: string | null;
+  sentCount: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export type LeaveSessions = 'sang' | 'chieu' | 'ca_ngay';
+export type LeaveStatus = 'cho_duyet' | 'da_duyet' | 'tu_choi';
+export type LeaveSource = 'portal' | 'gvcn';
+
+export interface LeaveRequest {
+  id: number;
+  studentId: number;
+  studentName?: string;
+  guardianId: number | null;
+  guardianName?: string | null;
+  fromDate: string;
+  toDate: string;
+  sessions: LeaveSessions;
+  reason: string;
+  status: LeaveStatus;
+  source: LeaveSource;
+  teacherNote: string;
+  decidedAt: string | null;
+  createdAt: string;
+}
+
+export type LessonRating = 'tot' | 'kha' | 'trung_binh' | 'yeu';
+
+export interface LessonLog {
+  id: number;
+  classId: number;
+  date: string;
+  period: number;
+  subjectId: number | null;
+  subjectName: string;
+  teacherName: string;
+  content: string;
+  rating: LessonRating | null;
+  absentStudentIds: number[];
+  note: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+/** Một mục trên dòng thời gian của học sinh (gộp nhiều nguồn) */
+export type TimelineKind =
+  | 'message'
+  | 'contact'
+  | 'violation'
+  | 'commendation'
+  | 'attendance'
+  | 'payment'
+  | 'leave'
+  | 'checkin'
+  | 'activity'
+  | 'conduct'
+  | 'seat';
+
+export interface TimelineItem {
+  id: string;
+  at: string;
+  kind: TimelineKind;
+  title: string;
+  detail: string;
+  severity: AlertSeverity | null;
+  link: string | null;
+}
+
+/** Tổ chức lớp: ban cán sự và các tổ */
+export interface ClassOrganization {
+  roles: Array<{ role: StudentRole; studentId: number; studentName: string }>;
+  groups: Array<{ groupNo: number; students: Array<{ studentId: number; studentName: string; role: StudentRole }> }>;
+  unassigned: Array<{ studentId: number; studentName: string }>;
+}
+
+// ---------- Cổng phụ huynh ----------
+export interface PortalSettings {
+  enabled: boolean;
+  showSeating: boolean;
+  showScores: boolean;
+  showAttendance: boolean;
+  showViolations: boolean;
+  showFund: boolean;
+  showAnnouncements: boolean;
+  allowLeaveRequests: boolean;
+  allowFeedback: boolean;
+  /** lời nhắn chung hiển thị trên cổng */
+  welcomeMessage: string;
+}
+
+export interface PortalSession {
+  studentId: number;
+  guardianId: number;
+  studentName: string;
+  guardianName: string;
+  className: string;
+  schoolYear: string;
+}
+
+/** Sơ đồ chỗ ngồi dành cho phụ huynh: học sinh khác được ẩn danh */
+export interface PortalSeating {
+  room: SeatingRoom;
+  seats: Array<{ id: string; row: number; col: number; side: 0 | 1; occupied: boolean; mine: boolean; initials: string }>;
+  mySeatId: string | null;
+  layoutName: string;
+  updatedAt: string;
+}
+
+export interface PortalOverview {
+  session: PortalSession;
+  settings: PortalSettings;
+  classInfo: Pick<ClassInfo, 'name' | 'schoolYear' | 'schoolName' | 'teacherName' | 'teacherPhone'>;
+  student: Pick<Student, 'id' | 'code' | 'fullName' | 'gender' | 'role' | 'groupNo' | 'status'>;
+  seating: PortalSeating | null;
+  scores: {
+    period: Period;
+    subjects: Array<{ name: string; kind: SubjectKind; value: number | CommentLevel | null }>;
+    academic: Level4 | null;
+    conduct: Level4 | null;
+  } | null;
+  attendance: { total: number; excused: number; unexcused: number; recent: AttendanceRecord[] } | null;
+  violations: { count: number; recent: Array<Pick<Violation, 'id' | 'date' | 'title' | 'severity' | 'measure'>> } | null;
+  fund: { items: Array<{ item: FundItem } & FundStudentItemStatus>; classBalance: number } | null;
+  announcements: Announcement[];
+  leaveRequests: LeaveRequest[];
+  today: string;
 }

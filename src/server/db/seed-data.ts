@@ -6,6 +6,7 @@
  * - `removeClassData(db, className, schoolYear)`: xoá lớp (và tin nhắn liên quan) để seed lại với `--force`.
  */
 import { and, eq, inArray } from 'drizzle-orm';
+import { runSeedExtensions } from './seed-ext';
 import type { Db } from './client';
 import {
   attendance,
@@ -1464,6 +1465,9 @@ export function seedDatabase(db: Db, opts: SeedOptions = {}): SeedResult {
         .onConflictDoUpdate({ target: settings.key, set: { value: s.value, updatedAt: nowIso } })
         .run();
     }
+
+    // Các module mở rộng (sơ đồ lớp, thiết bị, quỹ lớp, nhật ký...) – mỗi module một file trong seed-ext/
+    runSeedExtensions(tx, { classId, today: o.today, seed: o.seed, teacherName: o.teacherName });
 
     return {
       skipped: false,

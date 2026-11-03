@@ -2,7 +2,7 @@ import { eq } from 'drizzle-orm';
 import type { Db } from '../db/client';
 import { settings } from '../db/schema';
 import { nowIso, parseJson } from '../lib/util';
-import type { AlertThresholds, Channel, ThiDuaConfig } from '../../shared/types';
+import type { AlertThresholds, Channel, PortalSettings, ThiDuaConfig } from '../../shared/types';
 
 export const DEFAULT_ALERT_THRESHOLDS: AlertThresholds = {
   lowScore: 5,
@@ -17,6 +17,18 @@ export const DEFAULT_ALERT_THRESHOLDS: AlertThresholds = {
   conductPointsDrop: 30,
 };
 export const DEFAULT_THIDUA: ThiDuaConfig = { basePoints: 100, weekStartsOn: 1 };
+export const DEFAULT_PORTAL: PortalSettings = {
+  enabled: false,
+  showSeating: true,
+  showScores: true,
+  showAttendance: true,
+  showViolations: false,
+  showFund: true,
+  showAnnouncements: true,
+  allowLeaveRequests: true,
+  allowFeedback: true,
+  welcomeMessage: '',
+};
 
 export interface ZaloOaSettings {
   appId: string;
@@ -46,6 +58,7 @@ export const SETTING_KEYS = {
   zaloOa: 'zalo.oa',
   zaloZns: 'zalo.zns',
   security: 'app.security',
+  portal: 'app.portal',
 } as const;
 
 export class SettingsService {
@@ -102,6 +115,9 @@ export class SettingsService {
   }
   zaloZns(): ZaloZnsSettings {
     return this.get<ZaloZnsSettings>(SETTING_KEYS.zaloZns, { enabled: false });
+  }
+  portal(): PortalSettings {
+    return this.get(SETTING_KEYS.portal, DEFAULT_PORTAL);
   }
   security(): SecuritySettings {
     return this.get<SecuritySettings>(SETTING_KEYS.security, { passwordHash: null });

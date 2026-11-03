@@ -1,7 +1,13 @@
 import { z } from 'zod';
 
 /** Ngày 'YYYY-MM-DD' */
-export const dateStr = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Ngày phải có dạng YYYY-MM-DD');
+export const dateStr = z
+  .string()
+  .regex(/^\d{4}-\d{2}-\d{2}$/, 'Ngày phải có dạng YYYY-MM-DD')
+  .refine((v) => {
+    const d = new Date(v + 'T00:00:00Z');
+    return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === v;
+  }, 'Ngày không tồn tại');
 export const optionalDateStr = z.union([dateStr, z.literal(''), z.null()]).transform((v) => (v ? v : null));
 
 export const semesterSchema = z.union([z.literal(1), z.literal(2)]);
@@ -19,6 +25,17 @@ export const attendanceSessionSchema = z.enum(['sang', 'chieu']);
 export const attendanceKindSchema = z.enum(['co_phep', 'khong_phep']);
 export const commendationKindSchema = z.enum(['tuyen_duong_lop', 'tuyen_duong_truong', 'giay_khen', 'thu_khen', 'khac']);
 export const channelSchema = z.enum(['mock', 'manual', 'oa', 'zns']);
+export const studentRoleSchema = z.enum([
+  '',
+  'lop_truong',
+  'lop_pho_hoc_tap',
+  'lop_pho_lao_dong',
+  'lop_pho_van_the',
+  'to_truong',
+  'to_pho',
+  'thu_quy',
+  'sao_do',
+]);
 
 /** Điểm thang 10, tối đa 1 chữ số thập phân (TT22) */
 export const scoreValueSchema = z
@@ -61,6 +78,8 @@ export const studentInputSchema = z.object({
   joinedAt: optionalDateStr.default(null),
   leftAt: optionalDateStr.default(null),
   exemptSubjectCodes: z.array(z.string().trim().min(1)).default([]),
+  role: studentRoleSchema.default(''),
+  groupNo: z.number().int().min(1).max(20).nullable().default(null),
   note: z.string().max(2000).default(''),
   sortOrder: z.number().int().optional(),
 });
@@ -270,3 +289,208 @@ export const passwordUpdateSchema = z.object({
 });
 
 export const loginSchema = z.object({ password: z.string().max(200) });
+
+// =====================================================================
+// Mở rộng: sơ đồ lớp, thiết bị, quỹ lớp, nhật ký, cổng phụ huynh
+// =====================================================================
+export const deskTypeSchema = z.enum(['single', 'double']);
+export const seatingRoomSchema = z.object({
+  rows: z.number().int().min(1).max(12),
+  cols: z.number().int().min(1).max(12),
+  deskType: deskTypeSchema.default('double'),
+  aisles: z.array(z.number().int().min(0).max(11)).default([]),
+  teacherDesk: z.enum(['left', 'center', 'right']).default('center'),
+  door: z.enum(['front-left', 'front-right', 'back-left', 'back-right']).default('front-left'),
+  windowsSide: z.enum(['left', 'right', 'both', 'none']).default('left'),
+});
+export const seatSchema = z.object({
+  id: z.string().min(1).max(20),
+  row: z.number().int().min(0),
+  col: z.number().int().min(0),
+  side: z.union([z.literal(0), z.literal(1)]),
+  studentId: z.number().int().positive().nullable(),
+  locked: z.boolean().optional(),
+});
+export const seatingLayoutInputSchema = z.object({
+  name: z.string().trim().min(1).max(100).default('Sơ đồ lớp'),
+  room: seatingRoomSchema,
+  seats: z.array(seatSchema).max(300).optional(),
+  note: z.string().max(2000).default(''),
+  /** tạo xong đặt làm sơ đồ đang dùng */
+  activate: z.boolean().default(true),
+});
+export const seatingLayoutUpdateSchema = z.object({
+  name: z.string().trim().min(1).max(100).optional(),
+  room: seatingRoomSchema.optional(),
+  seats: z.array(seatSchema).max(300).optional(),
+  note: z.string().max(2000).optional(),
+});
+export const autoArrangeSchema = z.object({
+  strategy: z.enum(['alphabet', 'alternate_gender', 'by_group', 'random', 'keep_locked_shuffle']),
+  /** hạt ngẫu nhiên để tái lập */
+  seed: z.number().int().optional(),
+});
+export const seatSwapSchema = z.object({ seatA: z.string().min(1), seatB: z.string().min(1) });
+export const seatAssignSchema = z.object({ seatId: z.string().min(1), studentId: z.number().int().positive().nullable() });
+
+export const deviceKindSchema = z.enum(['camera', 'sensor', 'rfid', 'other']);
+export const streamTypeSchema = z.enum(['hls', 'mjpeg', 'iframe', 'webrtc', 'rtsp', '']);
+export const devicePositionSchema = z.object({
+  x: z.number().default(0),
+  y: z.number().default(2.5),
+  z: z.number().default(0),
+  ry: z.number().default(0),
+});
+export const deviceInputSchema = z.object({
+  kind: deviceKindSchema.default('camera'),
+  name: z.string().trim().min(1).max(100),
+  streamUrl: z.string().trim().max(1000).default(''),
+  streamType: streamTypeSchema.default(''),
+  position: devicePositionSchema.default({ x: 0, y: 2.5, z: 0, ry: 0 }),
+  isActive: z.boolean().default(true),
+  note: z.string().max(1000).default(''),
+});
+export const telemetrySchema = z.object({
+  at: z.string().optional(),
+  metrics: z.record(z.string(), z.union([z.number(), z.string(), z.boolean()])),
+});
+export const iotCheckinSchema = z.object({
+  studentCode: z.string().trim().min(1).max(30).optional(),
+  studentId: z.number().int().positive().optional(),
+  at: z.string().optional(),
+  source: z.enum(['rfid', 'qr', 'face', 'manual', 'other']).default('rfid'),
+  note: z.string().max(300).default(''),
+});
+export const manualCheckinSchema = z.object({
+  studentIds: z.array(z.number().int().positive()).min(1).max(100),
+  at: z.string().optional(),
+  note: z.string().max(300).default(''),
+});
+
+export const fundItemKindSchema = z.enum(['quy_lop', 'bao_hiem', 'dong_phuc', 'hoc_pham', 'hoat_dong', 'khac']);
+export const paymentMethodSchema = z.enum(['tien_mat', 'chuyen_khoan', 'khac']);
+export const fundItemInputSchema = z.object({
+  name: z.string().trim().min(1).max(200),
+  kind: fundItemKindSchema.default('quy_lop'),
+  amount: z.number().int().min(0).max(1_000_000_000),
+  dueDate: optionalDateStr.default(null),
+  semester: semesterSchema.nullable().default(null),
+  description: z.string().max(2000).default(''),
+  isActive: z.boolean().default(true),
+});
+export const fundPaymentInputSchema = z.object({
+  studentId: z.number().int().positive(),
+  amount: z.number().int().min(0).max(1_000_000_000),
+  paidAt: dateStr,
+  method: paymentMethodSchema.default('tien_mat'),
+  exempt: z.boolean().default(false),
+  note: z.string().max(500).default(''),
+});
+export const fundPaymentBulkSchema = fundPaymentInputSchema.omit({ studentId: true }).extend({
+  studentIds: z.array(z.number().int().positive()).min(1).max(100),
+});
+export const fundTransactionInputSchema = z.object({
+  date: dateStr,
+  type: z.enum(['thu', 'chi']),
+  category: z.string().trim().min(1).max(50).default('khac'),
+  amount: z.number().int().min(0).max(1_000_000_000),
+  description: z.string().max(1000).default(''),
+  studentId: z.number().int().positive().nullable().default(null),
+  receiptNote: z.string().max(500).default(''),
+});
+
+export const contactChannelSchema = z.enum(['goi_dien', 'gap_truc_tiep', 'zalo', 'hop_phu_huynh', 'thu_giay', 'cong_phu_huynh', 'khac']);
+export const contactLogInputSchema = z.object({
+  guardianId: z.number().int().positive().nullable().default(null),
+  date: dateStr,
+  channel: contactChannelSchema.default('goi_dien'),
+  direction: z.enum(['gvcn_den_ph', 'ph_den_gvcn']).default('gvcn_den_ph'),
+  subject: z.string().trim().max(200).default(''),
+  content: z.string().min(1).max(4000),
+  outcome: z.string().max(2000).default(''),
+  followUpDate: optionalDateStr.default(null),
+});
+
+export const journalKindSchema = z.enum(['tuan', 'sinh_hoat_lop', 'hop_phu_huynh', 'su_kien', 'ghi_chu']);
+export const journalEntryInputSchema = z.object({
+  kind: journalKindSchema.default('tuan'),
+  date: dateStr,
+  weekStart: optionalDateStr.default(null),
+  title: z.string().trim().max(200).default(''),
+  content: z.string().max(20000).default(''),
+  planNext: z.string().max(5000).default(''),
+  attendees: z.array(z.string().trim().max(100)).max(200).default([]),
+});
+
+export const announcementInputSchema = z.object({
+  title: z.string().trim().min(1).max(200),
+  body: z.string().max(5000).default(''),
+  pinned: z.boolean().default(false),
+  audience: z.enum(['phu_huynh', 'hoc_sinh', 'tat_ca']).default('tat_ca'),
+  publishAt: z.string().optional(),
+  expiresAt: z.string().nullable().default(null),
+});
+
+export const leaveSessionsSchema = z.enum(['sang', 'chieu', 'ca_ngay']);
+export const leaveRequestInputSchema = z.object({
+  studentId: z.number().int().positive(),
+  guardianId: z.number().int().positive().nullable().default(null),
+  fromDate: dateStr,
+  toDate: dateStr,
+  sessions: leaveSessionsSchema.default('ca_ngay'),
+  reason: z.string().trim().min(1).max(1000),
+  /** GVCN ghi nhận: duyệt luôn */
+  approve: z.boolean().default(true),
+  teacherNote: z.string().max(1000).default(''),
+});
+export const leaveDecisionSchema = z.object({
+  status: z.enum(['da_duyet', 'tu_choi']),
+  teacherNote: z.string().max(1000).default(''),
+});
+
+export const lessonRatingSchema = z.enum(['tot', 'kha', 'trung_binh', 'yeu']);
+export const lessonLogEntrySchema = z.object({
+  date: dateStr,
+  period: z.number().int().min(1).max(12),
+  subjectId: z.number().int().positive().nullable().default(null),
+  subjectName: z.string().trim().max(100).default(''),
+  teacherName: z.string().trim().max(100).default(''),
+  content: z.string().max(2000).default(''),
+  rating: lessonRatingSchema.nullable().default(null),
+  absentStudentIds: z.array(z.number().int().positive()).max(100).default([]),
+  note: z.string().max(2000).default(''),
+  /** true = xoá tiết này */
+  remove: z.boolean().optional(),
+});
+export const lessonLogBulkSchema = z.object({ entries: z.array(lessonLogEntrySchema).min(1).max(100) });
+
+export const groupAssignSchema = z.object({
+  assignments: z.array(z.object({ studentId: z.number().int().positive(), groupNo: z.number().int().min(1).max(20).nullable(), role: studentRoleSchema.optional() })).max(100),
+});
+
+export const portalSettingsSchema = z.object({
+  enabled: z.boolean().default(false),
+  showSeating: z.boolean().default(true),
+  showScores: z.boolean().default(true),
+  showAttendance: z.boolean().default(true),
+  showViolations: z.boolean().default(false),
+  showFund: z.boolean().default(true),
+  showAnnouncements: z.boolean().default(true),
+  allowLeaveRequests: z.boolean().default(true),
+  allowFeedback: z.boolean().default(true),
+  welcomeMessage: z.string().max(1000).default(''),
+});
+export const portalLoginSchema = z.object({
+  studentCode: z.string().trim().min(1).max(30),
+  phone: phoneSchema,
+});
+export const portalLeaveRequestSchema = z.object({
+  fromDate: dateStr,
+  toDate: dateStr,
+  sessions: leaveSessionsSchema.default('ca_ngay'),
+  reason: z.string().trim().min(1).max(1000),
+});
+export const portalFeedbackSchema = z.object({
+  subject: z.string().trim().max(200).default(''),
+  content: z.string().trim().min(1).max(4000),
+});

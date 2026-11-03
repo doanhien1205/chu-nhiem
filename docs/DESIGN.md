@@ -222,3 +222,87 @@ Chi tiết endpoint/mã lỗi được đối chiếu trong `docs/ZALO.md`.
 - `src/domain/**/*.test.ts`: bảng ví dụ TT22 (công thức, 4 mức, điều chỉnh, rèn luyện 16 tổ hợp, khen thưởng, lên lớp, làm tròn).
 - `tests/api/*.test.ts`: Hono `app.request()` với DB SQLite trong bộ nhớ (`:memory:`), chạy migration thật.
 - `tests/e2e/run.ts`: Playwright (đã cài sẵn) chạy build thật, duyệt các trang chính, chụp ảnh `tests/e2e/screenshots/`.
+
+---
+
+## 9. Mở rộng: lớp học 3D, IoT/camera, quỹ lớp, dấu vết số, cổng phụ huynh
+
+Mục tiêu: GVCN "giao tiếp số, để lại dấu vết số"; phụ huynh tự tra cứu; mọi thứ trong lớp (chỗ ngồi, chi phí, quỹ, liên lạc, sự kiện) đều được ghi nhận.
+Bảng mới: xem `src/server/db/schema.ts` (seating_layouts, class_devices, device_readings, checkins, fund_items, fund_payments, fund_transactions,
+activity_log, contact_logs, journal_entries, announcements, leave_requests, lesson_logs; students thêm `role`, `group_no`). Kiểu/zod/nhãn: `src/shared/*` (phần "Mở rộng").
+
+### 9.1 Sơ đồ chỗ ngồi & lớp học 3D
+- Một lớp có nhiều `SeatingLayout`, một sơ đồ `isActive`. `room` mô tả phòng (rows × cols, bàn đơn/đôi, lối đi, bàn GV, cửa, cửa sổ); `seats` là danh sách
+  chỗ (`id = r<row>c<col>s<side>`), mỗi chỗ gán `studentId` hoặc trống; `locked` = không bị tự xếp lại.
+- Client vẽ 3D bằng Three.js (`@react-three/fiber`, `@react-three/drei`): phòng, bảng, bàn GV, bàn ghế học sinh, nhân vật low-poly có nhãn tên;
+  phủ trạng thái (`SeatingOverlay`): vắng hôm nay (ghế trống mờ), cảnh báo (vòng đỏ/vàng), check-in (dấu xanh), sinh nhật (biểu tượng), vi phạm tuần.
+- Camera/thiết bị (`ClassDevice`) có `position` để vẽ biểu tượng trong phòng; bấm vào mở luồng (`hls` qua hls.js, `mjpeg` qua `<img>`, `iframe`).
+- Thiết bị gửi dữ liệu bằng header `X-Device-Token` (token sinh ngẫu nhiên khi tạo, chỉ hiện một lần, lưu SHA-256 trong DB cột `token`).
+
+API (tiền tố `/api`, cần đăng nhập GVCN trừ `/iot/*`):
+- `GET /classes/:classId/seating` → `SeatingLayout[]` (đang dùng trước); `POST /classes/:classId/seating` (seatingLayoutInputSchema; nếu `seats` thiếu → sinh lưới trống theo room; `activate`);
+  `GET /seating/:id`; `PUT /seating/:id` (seatingLayoutUpdateSchema; đổi `room` thì sinh lại lưới, giữ học sinh còn chỗ hợp lệ); `DELETE /seating/:id`;
+  `POST /seating/:id/activate`; `POST /seating/:id/assign` (seatAssignSchema – gán/bỏ 1 chỗ; học sinh đang ở chỗ khác thì chuyển); `POST /seating/:id/swap` (seatSwapSchema);
+  `POST /seating/:id/auto-arrange` (autoArrangeSchema: `alphabet` theo tên tiếng Việt từ trước ra sau, `alternate_gender` nam/nữ xen kẽ theo bàn đôi, `by_group` theo tổ (mỗi tổ một khối cột), `random`, `keep_locked_shuffle` xáo trộn trừ chỗ `locked`; chỉ học sinh active; thiếu chỗ → 400 `not_enough_seats`);
+  `POST /seating/:id/duplicate` → bản sao (tên " (bản sao)"); `GET /classes/:classId/seating/overlay?date=` → `SeatingOverlay` (mọi học sinh active, kể cả chưa có chỗ).
+  Mọi thay đổi chỗ ngồi ghi `activity_log` (entity `seating`, summary "Chuyển Nguyễn Văn A từ r0c1s0 sang r2c0s1").
+- Thiết bị: `GET /classes/:classId/devices` → `ClassDevice[]` (kèm `latestReading`); `POST /classes/:classId/devices` → 201 `ClassDeviceWithToken`;
+  `PUT /devices/:id`; `DELETE /devices/:id`; `POST /devices/:id/regenerate-token` → `ClassDeviceWithToken`; `GET /devices/:id/readings?from=&to=&limit=` → `DeviceReading[]` (mới nhất trước, limit mặc định 200).
+- Check-in: `GET /classes/:classId/checkins?date=` → `Checkin[]`; `POST /classes/:classId/checkins` (manualCheckinSchema) → `Checkin[]`; `DELETE /checkins/:id`.
+- IoT (công khai, xác thực bằng token thiết bị; thiết bị không active → 403): `POST /iot/telemetry` (telemetrySchema) → `{ok:true, readingId}` (cập nhật `lastSeenAt`);
+  `POST /iot/checkin` (iotCheckinSchema; tìm học sinh theo `studentCode` trong lớp của thiết bị; trùng check-in trong 5 phút → `{ok:true, duplicate:true}`) → `{ok:true, checkin}`; `GET /iot/ping` → `{ok:true, device:{id,name,kind}}`.
+  Ghi `activity_log` actor `thiet_bi`.
+
+### 9.2 Quỹ lớp & chi phí
+- `FundItem` (khoản thu, số tiền/học sinh), `FundPayment` (từng lần nộp, có `exempt`), `FundTransaction` (sổ quỹ thu/chi). Khi ghi nhận nộp tiền
+  tự tạo giao dịch `thu` (category `thu_quy_lop` với kind quy_lop, `thu_ho` với bao_hiem/dong_phuc/hoc_pham, `thu_khac` còn lại) liên kết `paymentId`; xoá nộp tiền → xoá giao dịch liên kết.
+  Số dư = Σthu − Σchi. Trạng thái học sinh với khoản thu: `mien` nếu có payment exempt, `du` nếu Σpaid ≥ amount, `thieu` nếu 0 < Σpaid < amount, `chua` nếu 0.
+- API: `GET /classes/:classId/fund/summary` → `FundSummary`; `GET /classes/:classId/fund/items?includeInactive=` → `FundItem[]`; `POST /classes/:classId/fund/items`;
+  `PUT /fund/items/:id`; `DELETE /fund/items/:id` (409 nếu đã có nộp tiền, `?force=1` xoá kèm); `GET /fund/items/:id/status` → `FundItemStatus`;
+  `POST /fund/items/:id/payments` (fundPaymentInputSchema hoặc fundPaymentBulkSchema khi có `studentIds`) → `FundPayment | FundPayment[]`; `DELETE /fund/payments/:id`;
+  `GET /classes/:classId/fund/students` → `FundStudentRow[]` (ma trận học sinh × khoản thu đang hoạt động);
+  `GET /classes/:classId/fund/transactions?from=&to=&type=&category=` → `FundTransaction[]` (ngày giảm dần); `POST /classes/:classId/fund/transactions`;
+  `PUT /fund/transactions/:id`; `DELETE /fund/transactions/:id` (giao dịch tự sinh từ nộp tiền không sửa/xoá trực tiếp → 409 `linked_payment`);
+  `GET /classes/:classId/fund/export.xlsx` (sheet SoQuy, KhoanThu (ma trận), TongHop); `GET /classes/:classId/fund/public-statement?from=&to=` → `{ text }` nội dung công khai quỹ
+  (tổng thu/chi/số dư + các khoản chi lớn) để gửi Zalo bằng mẫu `thong_bao_chung`.
+
+### 9.3 Dấu vết số
+- `activity_log` được ghi (a) tự động bởi middleware cho mọi POST/PUT/DELETE thành công (2xx) của `/api/*` trừ `/auth`, `/portal/login`, `/iot` (đã ghi riêng),
+  `/messages/preview`, `/zalo/*` token: `action` = create/update/delete theo method, `entity` = phân đoạn đường dẫn (vd `students`, `violations`, `scores`),
+  `entityId` từ `:id` nếu có, `classId`/`studentId` từ path/body khi có, `summary` tiếng Việt ngắn ("Cập nhật học sinh #12", "Lưu 24 ô điểm (Toán, HK1)"),
+  `details` = { method, path, bodyKeys, status } (KHÔNG lưu mật khẩu/token); (b) tường minh bởi các service quan trọng (gửi tin, duyệt đơn, đổi chỗ, nộp tiền).
+- API: `GET /classes/:classId/activity?from=&to=&studentId=&entity=&actor=&limit=` → `ActivityEntry[]` (mới nhất trước, limit 200);
+  `GET /students/:id/timeline?from=&to=&kinds=` → `TimelineItem[]` (gộp: tin nhắn, nhật ký liên lạc, vi phạm, khen thưởng, nghỉ học, nộp tiền, đơn xin phép, check-in, rèn luyện, đổi chỗ; mới nhất trước; `link` tới trang liên quan).
+- Nhật ký liên lạc: `GET /classes/:classId/contact-logs?studentId=&from=&to=&channel=` → `ContactLog[]` (kèm studentName/guardianName); `POST /students/:id/contact-logs`; `PUT /contact-logs/:id`; `DELETE /contact-logs/:id`.
+- Tổ chức lớp: `GET /classes/:classId/organization` → `ClassOrganization`; `PUT /classes/:classId/organization` (groupAssignSchema) → `ClassOrganization`;
+  `POST /classes/:classId/organization/auto-groups {count}` chia tổ đều theo thứ tự tên (xen kẽ nam/nữ).
+
+### 9.4 Sổ chủ nhiệm, thông báo, xin phép, sổ đầu bài
+- Sổ chủ nhiệm: `GET /classes/:classId/journal?kind=&from=&to=` → `JournalEntry[]`; `POST /classes/:classId/journal`; `PUT /journal/:id`; `DELETE /journal/:id`;
+  `GET /classes/:classId/journal/week-summary?weekStart=` → `{ weekStart, weekEnd, violations, absences, commendations, lessonRatings: Record<LessonRating, number>, topViolations[], absentStudents[] }` (gợi ý nội dung sinh hoạt lớp).
+- Thông báo: `GET /classes/:classId/announcements?includeExpired=` → `Announcement[]` (ghim trước, mới trước); `POST`; `PUT /announcements/:id`; `DELETE`;
+  `POST /announcements/:id/send` → gửi tới mọi phụ huynh (notify) qua `sendMessages` với mẫu `thong_bao_chung` (`noi_dung` = tiêu đề + nội dung) → `{ results }` và tăng `sentCount`.
+- Xin phép nghỉ: `GET /classes/:classId/leave-requests?status=&from=&to=` → `LeaveRequest[]` (kèm studentName/guardianName); `POST /classes/:classId/leave-requests` (leaveRequestInputSchema; `approve` → tạo bản ghi chuyên cần `co_phep` cho từng ngày học thứ 2–7 trong khoảng, session theo `sessions` (ca_ngay = cả sáng và chiều), reason = lý do);
+  `POST /leave-requests/:id/decide` (leaveDecisionSchema; da_duyet → tạo chuyên cần như trên; tu_choi → không); `DELETE /leave-requests/:id` (xoá chuyên cần đã tạo nếu đơn đã duyệt và các bản ghi đó có reason trùng).
+- Sổ đầu bài: `GET /classes/:classId/lesson-logs?from=&to=` → `LessonLog[]` (mặc định tuần hiện tại); `PUT /classes/:classId/lesson-logs` (lessonLogBulkSchema; upsert theo (date, period); `remove` → xoá);
+  `GET /classes/:classId/lesson-logs/summary?from=&to=` → `{ byRating, byDay: Array<{date, tot, kha, trung_binh, yeu}>, bySubject[] }`.
+
+### 9.5 Cổng phụ huynh (`/phu-huynh`, API `/api/portal/*`)
+- GVCN bật/tắt và chọn nội dung chia sẻ: `GET /portal-settings` / `PUT /portal-settings` (portalSettingsSchema; lưu settings `app.portal`), được bảo vệ bằng đăng nhập GVCN.
+- Phụ huynh đăng nhập bằng **mã học sinh + số điện thoại phụ huynh** (`POST /portal/login`, portalLoginSchema): tìm học sinh (mọi lớp, ưu tiên lớp hiện tại) có phụ huynh với `phone` hoặc `zaloPhone` khớp (chuẩn hoá 0xxxxxxxxx);
+  sai → 401 chung chung; giới hạn 5 lần sai / 15 phút theo (IP, SĐT) → 429. Thành công → cookie `cn_portal` (HMAC, 7 ngày, payload studentId:guardianId:exp). `POST /portal/logout`; `GET /portal/me` → `PortalSession` (401 nếu chưa đăng nhập).
+  Nếu `settings.enabled` = false → mọi route portal trả 403 `portal_disabled` (trừ login trả 403 với thông điệp "GVCN chưa bật cổng phụ huynh").
+- `GET /portal/overview` → `PortalOverview` (chỉ điền các phần được bật; `scores` theo kì hiện tại với ĐTBmhk/Đ-CĐ từng môn + mức học tập/rèn luyện; `seating` ẩn danh học sinh khác – `initials` = chữ cái đầu tên, không có tên đầy đủ);
+  `GET /portal/announcements`; `GET /portal/leave-requests`; `POST /portal/leave-requests` (portalLeaveRequestSchema → status cho_duyet, source portal); `POST /portal/feedback` (portalFeedbackSchema → contact_log channel `cong_phu_huynh`, direction `ph_den_gvcn`).
+  Mọi hành động phụ huynh ghi `activity_log` actor `phu_huynh` (actorDetail = tên phụ huynh).
+- Cổng không hiển thị tên/điểm của học sinh khác; không hiển thị SĐT GVCN nếu rỗng; responsive cho điện thoại.
+
+### 9.6 Giao diện mới (GVCN)
+| Route | Trang |
+|---|---|
+| `/so-do-lop` | Sơ đồ lớp 3D: chế độ 3D (Three.js) ↔ 2D kéo-thả; tự xếp; phủ điểm danh/cảnh báo/check-in; panel thiết bị (camera, cảm biến); in sơ đồ |
+| `/quy-lop` | Quỹ lớp: tổng quan số dư, khoản thu & ma trận nộp tiền, sổ quỹ thu/chi, báo cáo, xuất Excel, công khai quỹ qua Zalo |
+| `/so-chu-nhiem` | Sổ chủ nhiệm: nhật ký tuần/sinh hoạt lớp/họp PH, thông báo lớp (gửi Zalo), đơn xin phép (duyệt), sổ đầu bài, tổ chức lớp (ban cán sự, tổ), nhật ký liên lạc |
+| Hồ sơ học sinh | thêm tab "Dòng thời gian" (timeline) và "Liên lạc" |
+| Cài đặt | thêm tab "Cổng phụ huynh" (bật, chọn nội dung, link + QR), "Thiết bị" (có thể đặt ở trang sơ đồ lớp), "Nhật ký hoạt động" |
+| `/phu-huynh/*` | Cổng phụ huynh (không dùng AppShell): đăng nhập, tổng quan, chỗ ngồi 3D của con, điểm, chuyên cần, quỹ, thông báo, xin phép, góp ý |

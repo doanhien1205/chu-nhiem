@@ -1,4 +1,21 @@
 import type {
+  ActivityActor,
+  AnnouncementAudience,
+  CheckinSource,
+  ContactChannel,
+  ContactDirection,
+  DeskType,
+  DeviceKind,
+  FundItemKind,
+  FundPaymentStatus,
+  FundTransactionType,
+  JournalKind,
+  LeaveSessions,
+  LeaveStatus,
+  LessonRating,
+  PaymentMethod,
+  StreamType,
+  StudentRole,
   AlertSeverity,
   AttendanceKind,
   Channel,
@@ -88,4 +105,81 @@ export const PROMOTION_LABEL: Record<PromotionStatus, string> = {
 export function formatScore(v: number | null | undefined): string {
   if (v === null || v === undefined || Number.isNaN(v)) return '';
   return v.toFixed(1).replace('.', ',');
+}
+
+// ---------- Mở rộng ----------
+export const STUDENT_ROLE_LABEL: Record<StudentRole, string> = {
+  '': '—',
+  lop_truong: 'Lớp trưởng',
+  lop_pho_hoc_tap: 'Lớp phó học tập',
+  lop_pho_lao_dong: 'Lớp phó lao động',
+  lop_pho_van_the: 'Lớp phó văn thể',
+  to_truong: 'Tổ trưởng',
+  to_pho: 'Tổ phó',
+  thu_quy: 'Thủ quỹ',
+  sao_do: 'Sao đỏ',
+};
+export const DESK_TYPE_LABEL: Record<DeskType, string> = { single: 'Bàn đơn', double: 'Bàn đôi' };
+export const DEVICE_KIND_LABEL: Record<DeviceKind, string> = { camera: 'Camera', sensor: 'Cảm biến', rfid: 'Đầu đọc thẻ', other: 'Khác' };
+export const STREAM_TYPE_LABEL: Record<StreamType, string> = {
+  hls: 'HLS (.m3u8)',
+  mjpeg: 'MJPEG (ảnh động)',
+  iframe: 'Trang nhúng (iframe)',
+  webrtc: 'WebRTC',
+  rtsp: 'RTSP (chỉ ghi chú, không xem trực tiếp trên web)',
+  '': 'Không có luồng',
+};
+export const CHECKIN_SOURCE_LABEL: Record<CheckinSource, string> = { rfid: 'Thẻ RFID', qr: 'Mã QR', face: 'Nhận diện khuôn mặt', manual: 'GVCN ghi nhận', other: 'Khác' };
+export const FUND_ITEM_KIND_LABEL: Record<FundItemKind, string> = {
+  quy_lop: 'Quỹ lớp',
+  bao_hiem: 'Bảo hiểm',
+  dong_phuc: 'Đồng phục',
+  hoc_pham: 'Học phẩm, sách vở',
+  hoat_dong: 'Hoạt động, trải nghiệm',
+  khac: 'Khoản khác',
+};
+export const PAYMENT_METHOD_LABEL: Record<PaymentMethod, string> = { tien_mat: 'Tiền mặt', chuyen_khoan: 'Chuyển khoản', khac: 'Khác' };
+export const FUND_TX_TYPE_LABEL: Record<FundTransactionType, string> = { thu: 'Thu', chi: 'Chi' };
+export const FUND_PAYMENT_STATUS_LABEL: Record<FundPaymentStatus, string> = { du: 'Đã nộp đủ', thieu: 'Nộp thiếu', chua: 'Chưa nộp', mien: 'Miễn' };
+/** Danh mục thu/chi gợi ý cho sổ quỹ */
+export const FUND_CATEGORY_LABEL: Record<string, string> = {
+  thu_quy_lop: 'Thu quỹ lớp',
+  thu_ho: 'Thu hộ (bảo hiểm, đồng phục...)',
+  thu_tai_tro: 'Tài trợ, ủng hộ',
+  thu_khac: 'Thu khác',
+  chi_hoat_dong: 'Chi hoạt động, sự kiện',
+  chi_khen_thuong: 'Chi khen thưởng',
+  chi_van_phong_pham: 'Chi văn phòng phẩm, trang trí lớp',
+  chi_tham_hoi: 'Chi thăm hỏi',
+  chi_nop_truong: 'Nộp về trường (thu hộ)',
+  chi_khac: 'Chi khác',
+  khac: 'Khác',
+};
+export const ACTIVITY_ACTOR_LABEL: Record<ActivityActor, string> = { gvcn: 'GVCN', phu_huynh: 'Phụ huynh', thiet_bi: 'Thiết bị', he_thong: 'Hệ thống' };
+export const CONTACT_CHANNEL_LABEL: Record<ContactChannel, string> = {
+  goi_dien: 'Gọi điện',
+  gap_truc_tiep: 'Gặp trực tiếp',
+  zalo: 'Zalo',
+  hop_phu_huynh: 'Họp phụ huynh',
+  thu_giay: 'Thư / giấy mời',
+  cong_phu_huynh: 'Cổng phụ huynh',
+  khac: 'Khác',
+};
+export const CONTACT_DIRECTION_LABEL: Record<ContactDirection, string> = { gvcn_den_ph: 'GVCN liên hệ phụ huynh', ph_den_gvcn: 'Phụ huynh liên hệ GVCN' };
+export const JOURNAL_KIND_LABEL: Record<JournalKind, string> = {
+  tuan: 'Nhật ký tuần',
+  sinh_hoat_lop: 'Sinh hoạt lớp',
+  hop_phu_huynh: 'Biên bản họp phụ huynh',
+  su_kien: 'Sự kiện',
+  ghi_chu: 'Ghi chú',
+};
+export const ANNOUNCEMENT_AUDIENCE_LABEL: Record<AnnouncementAudience, string> = { phu_huynh: 'Phụ huynh', hoc_sinh: 'Học sinh', tat_ca: 'Tất cả' };
+export const LEAVE_SESSIONS_LABEL: Record<LeaveSessions, string> = { sang: 'Buổi sáng', chieu: 'Buổi chiều', ca_ngay: 'Cả ngày' };
+export const LEAVE_STATUS_LABEL: Record<LeaveStatus, string> = { cho_duyet: 'Chờ duyệt', da_duyet: 'Đã duyệt', tu_choi: 'Từ chối' };
+export const LESSON_RATING_LABEL: Record<LessonRating, string> = { tot: 'Tốt', kha: 'Khá', trung_binh: 'Trung bình', yeu: 'Yếu' };
+
+/** Định dạng tiền VND: 1500000 → "1.500.000 ₫" */
+export function formatVND(v: number | null | undefined): string {
+  if (v === null || v === undefined || Number.isNaN(v)) return '';
+  return new Intl.NumberFormat('vi-VN').format(v) + ' ₫';
 }
