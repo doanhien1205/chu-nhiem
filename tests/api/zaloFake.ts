@@ -26,7 +26,7 @@ export interface FakeZalo {
   callsTo(method: string, url: string): FakeCall[];
 }
 
-function headersToObject(h: HeadersInit | undefined): Record<string, string> {
+function headersToObject(h: RequestInit['headers'] | undefined): Record<string, string> {
   const out: Record<string, string> = {};
   if (!h) return out;
   if (h instanceof Headers) {
@@ -45,7 +45,7 @@ export function makeFakeZalo(): FakeZalo {
     const u = new URL(url);
     return `${method.toUpperCase()} ${u.origin}${u.pathname}`;
   };
-  const fetchImpl = (async (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
+  const fetchImpl = (async (input: Parameters<typeof globalThis.fetch>[0], init?: RequestInit): Promise<Response> => {
     const urlStr = typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url;
     const url = new URL(urlStr);
     const method = (init?.method ?? 'GET').toUpperCase();
