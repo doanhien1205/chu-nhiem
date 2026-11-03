@@ -7,7 +7,6 @@ import type { AppContext } from '../context';
 import type { DbOrTx } from '../lib/db';
 import { attendance, guardians, leaveRequests, students } from '../db/schema';
 import { badRequest, notFound } from '../lib/errors';
-import { nowIso } from '../lib/util';
 import { addDays, diffDays, formatDateVN } from '../../shared/dates';
 import type { AttendanceSession, LeaveRequest, LeaveSessions, LeaveStatus } from '../../shared/types';
 import { logActivity } from './activity';
