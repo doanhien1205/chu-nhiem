@@ -1,5 +1,5 @@
 /** Biểu tượng thiết bị trong phòng: camera (hộp + ống kính), cảm biến (cầu xanh), đầu đọc thẻ (bảng nhỏ). */
-import { useState } from 'react';
+import { useState, type RefObject } from 'react';
 import { Html } from '@react-three/drei';
 import type { ThreeEvent } from '@react-three/fiber';
 import { DEVICE_KIND_LABEL } from '../../../shared/labels';
@@ -11,11 +11,13 @@ export function DeviceMarker({
   position,
   rotationY,
   onSelect,
+  labelRoot,
 }: {
   device: Classroom3DDevice;
   position: [number, number, number];
   rotationY: number;
   onSelect?: (id: number) => void;
+  labelRoot: RefObject<HTMLElement>;
 }) {
   const [hover, setHover] = useState(false);
   const off = !device.active;
@@ -92,7 +94,7 @@ export function DeviceMarker({
         </group>
       )}
       {hover && (
-        <Html center distanceFactor={9} position={[0, 0.35, 0]} zIndexRange={[40, 30]} style={{ pointerEvents: 'none' }}>
+        <Html center distanceFactor={9} position={[0, 0.35, 0]} zIndexRange={[40, 30]} portal={labelRoot} pointerEvents="none" style={{ pointerEvents: 'none' }}>
           <div style={{ padding: '3px 8px', borderRadius: 8, background: 'rgba(15,23,42,0.92)', color: '#fff', fontSize: 12, whiteSpace: 'nowrap' }}>
             {DEVICE_KIND_LABEL[device.kind]}: {device.name}
             {off ? ' (đang tắt)' : ''}

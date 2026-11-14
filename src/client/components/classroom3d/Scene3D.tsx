@@ -112,6 +112,8 @@ export default function Scene3D({
 }: Classroom3DProps) {
   const geo = useMemo(() => computeRoomGeometry(room), [room]);
   const controls = useRef<ControlsImpl | null>(null);
+  // Nhãn Html được gắn vào div riêng này (không có con do React quản lý) → gỡ Canvas không xung đột removeChild
+  const labelRoot = useRef<HTMLDivElement>(null);
   const [hovered, setHovered] = useState<string | null>(null);
   const interactive = Boolean(onSelectSeat);
 
@@ -131,6 +133,7 @@ export default function Scene3D({
   const shadowExtent = Math.max(geo.width, geo.depth) * 0.65;
 
   return (
+    <>
     <Canvas
       shadows
       dpr={[1, 1.5]}
@@ -175,12 +178,13 @@ export default function Scene3D({
             interactive={interactive}
             onSelect={handleSelect}
             onHover={handleHover}
+            labelRoot={labelRoot as React.RefObject<HTMLElement>}
           />
         );
       })}
       {devices.map((d) => {
         const pl = devicePlacement(d, geo);
-        return <DeviceMarker key={d.id} device={d} position={pl.position} rotationY={pl.rotationY} onSelect={onSelectDevice} />;
+        return <DeviceMarker key={d.id} device={d} position={pl.position} rotationY={pl.rotationY} onSelect={onSelectDevice} labelRoot={labelRoot as React.RefObject<HTMLElement>} />;
       })}
 
       <OrbitControls
@@ -195,5 +199,7 @@ export default function Scene3D({
       <CameraRig preset={cameraPreset} geo={geo} controls={controls} />
       <Invalidator deps={[occupants, seats, selectedSeatId, showLabels, devices, hovered]} />
     </Canvas>
+    <div ref={labelRoot} className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true" />
+    </>
   );
 }

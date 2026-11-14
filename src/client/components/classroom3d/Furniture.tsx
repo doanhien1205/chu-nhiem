@@ -1,6 +1,8 @@
 /** Bàn học (mặt bàn + 4 chân) và chân ghế vẽ bằng InstancedMesh – mỗi loại một draw call. */
 import { useLayoutEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
+// nạp khai báo JSX của R3F (ThreeElements: mesh, group…)
+import type {} from '@react-three/fiber';
 import type { Seat, SeatingRoom } from '../../../shared/types';
 import { C3D } from './colors';
 import { CHAIR_SEAT_HEIGHT, DESK_DEPTH, DESK_HEIGHT, deskPosition, seatPosition, uniqueDesks, type RoomGeometry } from './layout';

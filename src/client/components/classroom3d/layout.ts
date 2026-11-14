@@ -116,8 +116,8 @@ export function cameraPresetFor(preset: 'orbit' | 'top' | 'teacher' | 'back', ge
       target = [0, 0, 0];
       break;
     case 'teacher':
-      position = [geo.teacherDesk.x * 0.5, 2.3, geo.boardZ + 0.9];
-      target = [0, 0.6, depth * 0.2];
+      position = [geo.teacherDesk.x * 0.5, 3.1, geo.boardZ + 0.5];
+      target = [0, 0.4, depth * 0.15];
       break;
     case 'back':
       position = [0, 2.6, depth / 2 + 1.2];

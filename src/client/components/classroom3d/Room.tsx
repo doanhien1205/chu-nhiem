@@ -1,6 +1,8 @@
 /** Phòng học: sàn, tường (chỉ thấy từ bên trong – kiểu "nhà búp bê"), bảng, bục + bàn giáo viên, cửa ra vào, cửa sổ. */
 import { useMemo } from 'react';
 import * as THREE from 'three';
+// nạp khai báo JSX của R3F (ThreeElements: mesh, group…)
+import type {} from '@react-three/fiber';
 import { C3D } from './colors';
 import { WALL_HEIGHT, type RoomGeometry } from './layout';
 

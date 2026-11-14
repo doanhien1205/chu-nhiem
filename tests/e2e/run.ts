@@ -201,6 +201,7 @@ async function main() {
     process.exit(1);
   }
   console.log(`\nTất cả trang OK. Ảnh chụp: ${SHOTS}`);
+  process.exit(0);
 }
 
 main().catch((e) => {

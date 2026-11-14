@@ -12,6 +12,12 @@
 | **Rèn luyện** | Xếp mức rèn luyện từng học kì (có gợi ý từ vi phạm/khen thưởng), tự xét cả năm theo bảng của TT22, rèn luyện lại trong hè |
 | **Tổng hợp** | Bảng tổng hợp học kì/cả năm, thống kê, danh hiệu **Học sinh Giỏi / Xuất sắc**, danh sách lên lớp / kiểm tra lại / rèn luyện hè / ở lại, xuất Excel, **in phiếu liên lạc** |
 | **Cảnh báo** | Điểm dưới 5 (ngưỡng sửa được), ĐTB môn < 5 hoặc < 3,5, môn nhận xét Chưa đạt, nguy cơ Chưa đạt, nghỉ nhiều (10/20/30/45 buổi), nghỉ không phép, vi phạm lặp lại, vi phạm nặng |
+| **Lớp học 3D** | Mô phỏng lớp học bằng Three.js: bàn ghế, bảng, cửa, cửa sổ, mỗi học sinh một nhân vật có tên; phủ trạng thái vắng/cảnh báo/check-in/sinh nhật; xoay, phóng to, 4 góc nhìn. Chế độ 2D kéo-thả để xếp chỗ, 5 cách tự xếp (theo tên, xen kẽ nam nữ, theo tổ, ngẫu nhiên, giữ chỗ khoá), in sơ đồ |
+| **Thiết bị IoT & camera** | Khai báo camera (HLS, MJPEG, iframe), cảm biến (nhiệt độ, độ ẩm, tiếng ồn, CO2), đầu đọc thẻ RFID; thiết bị gửi dữ liệu qua `/api/iot/*` bằng mã thiết bị; check-in tự động hoặc thủ công |
+| **Quỹ lớp & chi phí** | Khoản thu (quỹ lớp, bảo hiểm, đồng phục…), ghi nhận nộp tiền từng em hoặc hàng loạt, miễn giảm, sổ quỹ thu/chi có số dư luỹ kế, biểu đồ, xuất Excel, văn bản công khai quỹ gửi Zalo |
+| **Sổ chủ nhiệm điện tử** | Nhật ký tuần (gợi ý từ số liệu), sinh hoạt lớp, biên bản họp phụ huynh (in được), thông báo lớp (gửi Zalo), duyệt đơn xin phép (tự tạo chuyên cần có phép), sổ đầu bài, ban cán sự và các tổ, nhật ký liên lạc phụ huynh |
+| **Dấu vết số** | Mọi thay đổi đều ghi vào nhật ký hoạt động (ai, lúc nào, làm gì); hồ sơ học sinh có dòng thời gian gộp tin nhắn, liên lạc, vi phạm, nghỉ học, nộp tiền, check-in, đổi chỗ |
+| **Cổng phụ huynh** | `/phu-huynh`: phụ huynh đăng nhập bằng mã học sinh + SĐT, xem chỗ ngồi 3D của con (bạn khác chỉ hiện chữ cái đầu), điểm, chuyên cần, quỹ, thông báo; gửi đơn xin phép và góp ý. GVCN chọn nội dung chia sẻ trong Cài đặt |
 | **Nhắn tin Zalo** | Mẫu tin (điểm thấp, vi phạm, nghỉ học, phiếu liên lạc, khen thưởng…), gửi cho từng phụ huynh qua **Zalo OA**, **ZNS/ZBS** hoặc **thủ công** (sao chép + mở Zalo), nhật ký gửi |
 
 Toàn bộ quy tắc tính điểm/xếp mức được đối chiếu với toàn văn Thông tư – xem `docs/TT22-RULES.md` và thư mục `docs/research/`.
@@ -51,6 +57,21 @@ và chỉ mở ứng dụng ra Internet qua HTTPS. Thông tư 22 (Điều 20) y�
 | **Giả lập** | Dùng thử | Luôn "gửi thành công", không gửi thật |
 
 Zalo cá nhân không có API chính thức; ứng dụng **không** dùng thư viện không chính thức (nguy cơ khoá tài khoản).
+
+## Thiết bị IoT (tuỳ chọn)
+
+Khai báo thiết bị ở trang Sơ đồ lớp → Thiết bị & IoT. Mã thiết bị chỉ hiện một lần khi tạo. Dữ liệu mẫu có sẵn mã demo
+`demo-camera-token`, `demo-sensor-token`, `demo-rfid-token`.
+
+```bash
+curl -X POST http://localhost:3000/api/iot/telemetry -H "X-Device-Token: demo-sensor-token" \
+  -H "Content-Type: application/json" -d '{"metrics":{"temperature":28.5,"humidity":70,"co2":800}}'
+curl -X POST http://localhost:3000/api/iot/checkin -H "X-Device-Token: demo-rfid-token" \
+  -H "Content-Type: application/json" -d '{"studentCode":"HS001"}'
+```
+
+Camera trong lớp cần phát luồng HLS (`.m3u8`) hoặc MJPEG qua HTTP; luồng RTSP phải chuyển đổi trước (ví dụ bằng MediaMTX). Trước khi lắp camera,
+nhà trường cần thông báo và có sự đồng ý của phụ huynh theo Luật Bảo vệ dữ liệu cá nhân 2025; ứng dụng không ghi hình, chỉ hiển thị luồng.
 
 ## Cấu trúc mã nguồn
 

@@ -2,7 +2,7 @@
  * Một chỗ ngồi trong cảnh 3D: ghế, nhân vật học sinh low-poly ngồi trên ghế, vòng trạng thái dưới sàn,
  * nhãn tên / biểu tượng (drei Html) và tooltip khi rê chuột. Bấm vào chỗ → chọn/bỏ chọn.
  */
-import { memo, useRef } from 'react';
+import { memo, useRef, type RefObject } from 'react';
 import { Html } from '@react-three/drei';
 import { useFrame, type ThreeEvent } from '@react-three/fiber';
 import type * as THREE from 'three';
@@ -65,9 +65,11 @@ export interface SeatNodeProps {
   interactive: boolean;
   onSelect: (seatId: string) => void;
   onHover: (seatId: string | null) => void;
+  /** phần tử DOM chứa nhãn Html (do Scene3D sở hữu, React không quản lý con của nó) */
+  labelRoot: RefObject<HTMLElement>;
 }
 
-function SeatNodeImpl({ seatId, x, z, occupant, mode, selected, hovered, showLabels, interactive, onSelect, onHover }: SeatNodeProps) {
+function SeatNodeImpl({ seatId, x, z, occupant, mode, selected, hovered, showLabels, interactive, onSelect, onHover, labelRoot }: SeatNodeProps) {
   const absent = isAbsent(occupant);
   const present = occupant !== undefined && !absent;
   const chair = mat(absent ? C3D.chairMuted : C3D.chair, absent ? { opacity: 0.45 } : {});
@@ -111,7 +113,7 @@ function SeatNodeImpl({ seatId, x, z, occupant, mode, selected, hovered, showLab
       {present && occupant && <Figure occupant={occupant} />}
 
       {(showName || icons.length > 0) && occupant && (
-        <Html center distanceFactor={10} position={[0, present ? 1.45 : 0.85, 0]} zIndexRange={[20, 0]} style={{ pointerEvents: 'none' }}>
+        <Html center distanceFactor={10} position={[0, present ? 1.45 : 0.85, 0]} zIndexRange={[20, 0]} portal={labelRoot} pointerEvents="none" style={{ pointerEvents: 'none' }}>
           <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2, userSelect: 'none', whiteSpace: 'nowrap' }}>
             {icons.length > 0 && (
               <div style={{ display: 'flex', gap: 2 }}>
@@ -164,7 +166,7 @@ function SeatNodeImpl({ seatId, x, z, occupant, mode, selected, hovered, showLab
       )}
 
       {hovered && occupant && (
-        <Html center distanceFactor={9} position={[0, present ? 1.85 : 1.25, 0]} zIndexRange={[40, 30]} style={{ pointerEvents: 'none' }}>
+        <Html center distanceFactor={9} position={[0, present ? 1.85 : 1.25, 0]} zIndexRange={[40, 30]} portal={labelRoot} pointerEvents="none" style={{ pointerEvents: 'none' }}>
           <div
             style={{
               padding: '4px 8px',
