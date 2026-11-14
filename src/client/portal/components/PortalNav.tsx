@@ -47,18 +47,18 @@ export function PortalNav({ settings, className }: { settings: PortalSettings | 
       )}
       data-print-hide
     >
-      <ul className="mx-auto flex w-full max-w-2xl items-stretch justify-between px-1 md:px-4">
+      <ul className="mx-auto flex w-full max-w-2xl items-stretch justify-between px-0.5 md:justify-start md:gap-0.5 md:px-2">
         {items
           ? items.map((item) => {
               const Icon = item.icon;
               return (
-                <li key={item.to} className="min-w-0 flex-1">
+                <li key={item.to} className="min-w-0 flex-1 md:flex-none">
                   <NavLink
                     to={item.to}
                     end={item.to === PORTAL_PATHS.home}
                     className={({ isActive }) =>
                       cn(
-                        'flex h-14 flex-col items-center justify-center gap-0.5 rounded-md px-0.5 text-[10.5px] font-medium leading-tight no-underline transition-colors',
+                        'flex h-14 flex-col items-center justify-center gap-0.5 rounded-md px-0 text-[10px] font-medium leading-tight tracking-tight no-underline transition-colors',
                         'hover:no-underline md:h-12 md:flex-row md:gap-1.5 md:px-2 md:text-[13px]',
                         isActive ? 'text-brand-600 dark:text-brand-300' : 'text-fg-muted hover:text-fg',
                       )
@@ -75,7 +75,7 @@ export function PortalNav({ settings, className }: { settings: PortalSettings | 
                         >
                           <Icon className="size-[22px] md:size-[18px]" strokeWidth={isActive ? 2.25 : 2} />
                         </span>
-                        <span className="max-w-full truncate">{item.label}</span>
+                        <span className="max-w-full whitespace-nowrap">{item.label}</span>
                       </>
                     )}
                   </NavLink>

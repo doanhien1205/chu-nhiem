@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router';
-import { Award, CalendarCheck, ClipboardList, FileText, MessageCircle, MessageSquarePlus, Pencil, UserRound, UserX } from 'lucide-react';
+import { Award, CalendarCheck, ClipboardList, FileText, History, MessageCircle, MessageSquarePlus, Pencil, PhoneCall, UserRound, UserX } from 'lucide-react';
 import { GENDER_LABEL } from '../../shared/labels';
 import { useCurrentClass, useStudent } from '../api/hooks';
 import { isApiClientError } from '../api/http';
@@ -12,6 +12,7 @@ import { PageHeader } from '../components/ui/PageHeader';
 import { Skeleton, SkeletonText } from '../components/ui/Skeleton';
 import { TabPanel, Tabs, type TabItem } from '../components/ui/Tabs';
 import { formatDate } from '../lib/format';
+import { StudentContactTab } from './students/StudentContactTab';
 import { StudentAttendanceTab } from './students/StudentAttendanceTab';
 import { StudentDisciplineTab } from './students/StudentDisciplineTab';
 import { StudentFormModal } from './students/StudentFormModal';
@@ -20,8 +21,9 @@ import { StudentMessagesTab } from './students/StudentMessagesTab';
 import { StudentReportTab } from './students/StudentReportTab';
 import { StudentScoresTab } from './students/StudentScoresTab';
 import { StudentStatusBadge } from './students/StudentStatusBadge';
+import { StudentTimelineTab } from './students/StudentTimelineTab';
 
-type TabKey = 'info' | 'scores' | 'discipline' | 'attendance' | 'messages' | 'report';
+type TabKey = 'info' | 'scores' | 'discipline' | 'attendance' | 'messages' | 'timeline' | 'contacts' | 'report';
 
 const TAB_ITEMS: ReadonlyArray<TabItem<TabKey>> = [
   { value: 'info', label: 'Thông tin', icon: <UserRound /> },
@@ -29,6 +31,8 @@ const TAB_ITEMS: ReadonlyArray<TabItem<TabKey>> = [
   { value: 'discipline', label: 'Vi phạm & khen thưởng', icon: <Award /> },
   { value: 'attendance', label: 'Chuyên cần', icon: <CalendarCheck /> },
   { value: 'messages', label: 'Tin nhắn', icon: <MessageCircle /> },
+  { value: 'timeline', label: 'Dòng thời gian', icon: <History /> },
+  { value: 'contacts', label: 'Liên lạc', icon: <PhoneCall /> },
   { value: 'report', label: 'Phiếu liên lạc', icon: <FileText /> },
 ];
 const PREFIX = 'student-detail';
@@ -124,6 +128,12 @@ export function StudentDetailPage() {
         </TabPanel>
         <TabPanel idPrefix={PREFIX} value="messages" active={tab === 'messages'}>
           <StudentMessagesTab classId={classId} studentId={s.id} />
+        </TabPanel>
+        <TabPanel idPrefix={PREFIX} value="timeline" active={tab === 'timeline'}>
+          <StudentTimelineTab studentId={s.id} />
+        </TabPanel>
+        <TabPanel idPrefix={PREFIX} value="contacts" active={tab === 'contacts'}>
+          <StudentContactTab classId={classId} studentId={s.id} today={today} />
         </TabPanel>
         <TabPanel idPrefix={PREFIX} value="report" active={tab === 'report'}>
           <StudentReportTab studentId={s.id} defaultPeriod={period} />

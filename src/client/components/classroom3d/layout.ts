@@ -101,18 +101,39 @@ export function describeSeat(seat: Pick<Seat, 'row' | 'col' | 'side'>, room: Sea
   return `${base} (bên ${seat.side === 0 ? 'trái' : 'phải'})`;
 }
 
-/** Vị trí camera cho từng preset, tính theo kích thước phòng */
+/** Khoảng cách camera cho phép (khớp giới hạn zoom của OrbitControls) */
+export const MIN_CAMERA_DISTANCE = 4;
+export const MAX_CAMERA_DISTANCE = 25;
+
+/** Vị trí camera cho từng preset, tính theo kích thước phòng (khoảng cách đã kẹp trong giới hạn zoom) */
 export function cameraPresetFor(preset: 'orbit' | 'top' | 'teacher' | 'back', geo: RoomGeometry): { position: [number, number, number]; target: [number, number, number] } {
   const { width, depth } = geo;
+  let position: [number, number, number];
+  let target: [number, number, number];
   switch (preset) {
     case 'top':
-      return { position: [0, Math.max(width, depth) * 1.15, 0.01], target: [0, 0, 0] };
+      position = [0, Math.max(width, depth) * 1.15, 0.01];
+      target = [0, 0, 0];
+      break;
     case 'teacher':
-      return { position: [geo.teacherDesk.x * 0.5, 2.1, geo.boardZ + 0.9], target: [0, 0.7, depth * 0.2] };
+      position = [geo.teacherDesk.x * 0.5, 2.3, geo.boardZ + 0.9];
+      target = [0, 0.6, depth * 0.2];
+      break;
     case 'back':
-      return { position: [0, 2.4, depth / 2 + 1.2], target: [0, 0.8, -depth * 0.25] };
+      position = [0, 2.6, depth / 2 + 1.2];
+      target = [0, 0.8, -depth * 0.25];
+      break;
     case 'orbit':
     default:
-      return { position: [width * 0.6, Math.max(5.5, depth * 0.55), depth / 2 + 4.5], target: [0, 0.5, 0.3] };
+      position = [width * 0.55, Math.max(5.5, depth * 0.6), depth / 2 + 3.5];
+      target = [0, 0.4, 0.3];
   }
+  const d = [position[0] - target[0], position[1] - target[1], position[2] - target[2]] as const;
+  const len = Math.hypot(d[0], d[1], d[2]);
+  const clamped = Math.min(MAX_CAMERA_DISTANCE - 1, Math.max(MIN_CAMERA_DISTANCE + 0.5, len));
+  if (len > 0 && clamped !== len) {
+    const k = clamped / len;
+    position = [target[0] + d[0] * k, target[1] + d[1] * k, target[2] + d[2] * k];
+  }
+  return { position, target };
 }

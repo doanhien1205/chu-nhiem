@@ -1,47 +1,75 @@
-import { Navigate, Route, Routes } from 'react-router';
-import { Construction, GraduationCap } from 'lucide-react';
-import { Card } from '../components/ui/Card';
-import { EmptyState } from '../components/ui/EmptyState';
+import { useEffect, type ReactNode } from 'react';
+import { Navigate, Route, Routes, useLocation, useSearchParams } from 'react-router';
+import { usePortalSession } from './api';
+import { PORTAL_BASE, PORTAL_PATHS, loginPathWithNext, safeNext } from './components/paths';
+import { PortalShell } from './components/PortalShell';
+import { AnnouncementsPage } from './pages/AnnouncementsPage';
+import { AttendancePage } from './pages/AttendancePage';
+import { FeedbackPage } from './pages/FeedbackPage';
+import { FundPage } from './pages/FundPage';
+import { LeavePage } from './pages/LeavePage';
+import { LoginPage } from './pages/LoginPage';
+import { OverviewPage } from './pages/OverviewPage';
+import { ScoresPage } from './pages/ScoresPage';
+import { SeatingPage } from './pages/SeatingPage';
 
 /** Tiền tố đường dẫn của cổng (App.tsx dựa vào đây để không đi qua AuthGate/ClassProvider). */
-export const PORTAL_BASE = '/phu-huynh';
+export { PORTAL_BASE };
 
 /**
- * Cổng phụ huynh (`/phu-huynh/*`, docs/DESIGN.md mục 9.5): layout tối giản cho điện thoại, KHÔNG dùng AppShell,
- * phiên đăng nhập riêng (cookie `cn_portal`, hook ở `./api.ts`). Nội dung các màn hình (đăng nhập, tổng quan,
- * chỗ ngồi, điểm, chuyên cần, quỹ, thông báo, xin phép, góp ý) sẽ được bổ sung; hiện là khung giữ chỗ.
+ * Cổng phụ huynh (`/phu-huynh/*`, docs/DESIGN.md mục 9.5): layout mobile-first, KHÔNG dùng AppShell,
+ * phiên riêng (cookie `cn_portal`). Routes:
+ * - `/phu-huynh` – đăng nhập nếu chưa có phiên (hỗ trợ `?next=`), ngược lại Tổng quan
+ * - `/phu-huynh/{cho-ngoi,hoc-tap,chuyen-can,quy,thong-bao,xin-phep,gop-y}` – cần phiên, chưa có → về đăng nhập kèm `?next=`
  */
 export function PortalApp() {
   return (
-    <div className="flex min-h-dvh flex-col bg-surface-sunken">
-      <header className="flex h-14 shrink-0 items-center gap-2.5 border-b border-border bg-surface px-4">
-        <span className="inline-flex size-8 shrink-0 items-center justify-center rounded-lg bg-brand-600 text-white" aria-hidden="true">
-          <GraduationCap className="size-4.5" />
-        </span>
-        <span className="min-w-0">
-          <span className="block truncate text-[15px] font-semibold leading-tight text-fg">Cổng phụ huynh</span>
-          <span className="block truncate text-[11px] leading-tight text-fg-muted">Sổ chủ nhiệm · THCS</span>
-        </span>
-      </header>
-      <main id="main" className="mx-auto w-full max-w-2xl flex-1 p-4">
-        <Routes>
-          <Route path={`${PORTAL_BASE}/*`} element={<PortalPlaceholder />} />
+    <>
+      <ScrollToTop />
+      <Routes>
+        <Route path={PORTAL_BASE} element={<PortalShell />}>
+          <Route index element={<HomeRoute />} />
+          <Route path={rel(PORTAL_PATHS.seating)} element={<RequireSession><SeatingPage /></RequireSession>} />
+          <Route path={rel(PORTAL_PATHS.scores)} element={<RequireSession><ScoresPage /></RequireSession>} />
+          <Route path={rel(PORTAL_PATHS.attendance)} element={<RequireSession><AttendancePage /></RequireSession>} />
+          <Route path={rel(PORTAL_PATHS.fund)} element={<RequireSession><FundPage /></RequireSession>} />
+          <Route path={rel(PORTAL_PATHS.announcements)} element={<RequireSession><AnnouncementsPage /></RequireSession>} />
+          <Route path={rel(PORTAL_PATHS.leave)} element={<RequireSession><LeavePage /></RequireSession>} />
+          <Route path={rel(PORTAL_PATHS.feedback)} element={<RequireSession><FeedbackPage /></RequireSession>} />
           <Route path="*" element={<Navigate to={PORTAL_BASE} replace />} />
-        </Routes>
-      </main>
-    </div>
+        </Route>
+        <Route path="*" element={<Navigate to={PORTAL_BASE} replace />} />
+      </Routes>
+    </>
   );
 }
 
-function PortalPlaceholder() {
-  return (
-    <Card flush>
-      <EmptyState
-        icon={<Construction />}
-        title="Cổng phụ huynh – đang phát triển"
-        description="Phụ huynh sẽ đăng nhập bằng mã học sinh và số điện thoại để xem chỗ ngồi, điểm, chuyên cần, quỹ lớp, thông báo, gửi đơn xin phép và góp ý."
-        size="lg"
-      />
-    </Card>
-  );
+function rel(path: string): string {
+  return path.slice(PORTAL_BASE.length + 1);
+}
+
+/** `/phu-huynh`: chưa đăng nhập → form; đã đăng nhập → `?next=` (nếu có) hoặc Tổng quan. */
+function HomeRoute() {
+  const session = usePortalSession();
+  const [params] = useSearchParams();
+  if (!session.data) return <LoginPage />;
+  const next = params.get('next');
+  if (next && safeNext(next) !== PORTAL_BASE) return <Navigate to={safeNext(next)} replace />;
+  return <OverviewPage />;
+}
+
+/** Trang con cần phiên phụ huynh; phiên mất (kể cả hết hạn giữa chừng) → về đăng nhập, giữ `?next=`. */
+function RequireSession({ children }: { children: ReactNode }) {
+  const session = usePortalSession();
+  const location = useLocation();
+  if (!session.data) return <Navigate to={loginPathWithNext(location.pathname, location.search)} replace />;
+  return <>{children}</>;
+}
+
+function ScrollToTop() {
+  const { pathname } = useLocation();
+  useEffect(() => {
+    window.scrollTo({ top: 0 });
+  }, [pathname]);
+  return null;
 }
