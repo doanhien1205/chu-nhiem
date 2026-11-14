@@ -60,7 +60,8 @@ export function studentRoutes(ctx: AppContext): Hono {
 
   r.get('/classes/:classId/students', (c) => {
     const cls = requireClassRow(ctx.db, idParam(c, 'classId', 'Lớp'));
-    const statusRaw = c.req.query('status') || undefined;
+    // 'all' (hoặc bỏ trống) = mọi trạng thái
+    const statusRaw = c.req.query('status') === 'all' ? undefined : c.req.query('status') || undefined;
     const status = statusRaw ? studentStatusSchema.safeParse(statusRaw) : undefined;
     if (status && !status.success) throw badRequest('Trạng thái không hợp lệ', { status: statusRaw });
     return c.json(listStudents(ctx.db, cls.id, { status: status?.data, q: c.req.query('q') || undefined }));
