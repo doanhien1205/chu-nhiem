@@ -1,0 +1,35 @@
+# Chạy: cp .env.example .env (đặt APP_PASSWORD, SESSION_SECRET, PUBLIC_BASE_URL) rồi `docker compose up -d`
+services:
+  app:
+    build: .
+    image: chu-nhiem:latest
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      DATABASE_PATH: /data/chu-nhiem.db
+      PORT: "3000"
+    volumes:
+      - chu-nhiem-data:/data
+    ports:
+      - "127.0.0.1:3000:3000"
+
+  # HTTPS tự động (Let's Encrypt). Đặt DOMAIN trong .env, trỏ DNS tên miền về máy chủ.
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    profiles: ["https"]
+    depends_on: [app]
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      DOMAIN: ${DOMAIN:-localhost}
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+
+volumes:
+  chu-nhiem-data:
+  caddy-data:
+  caddy-config:
