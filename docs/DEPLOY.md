@@ -3,7 +3,23 @@
 Ứng dụng là **một tiến trình Node.js** phục vụ cả API và giao diện trên cổng 3000, dữ liệu nằm trong **một file SQLite**.
 Máy chủ tối thiểu: 1 vCPU, 1 GB RAM, 5 GB ổ đĩa, Ubuntu 22.04/24.04 (hoặc bất kỳ máy có Docker).
 
-## Cách 1 – Docker (khuyến nghị)
+## Cách nhanh nhất – một lệnh
+
+Trên VPS Ubuntu/Debian mới (đã trỏ tên miền về IP của VPS, mở cổng 80 và 443):
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/doanhien1205/chu-nhiem/main/deploy/install.sh \
+  | sudo bash -s -- --domain sochunhiem.truong.edu.vn
+```
+
+Script tự cài Docker, tải mã nguồn vào `/opt/chu-nhiem`, sinh mật khẩu và khoá phiên, bật HTTPS (Let's Encrypt),
+mở cổng trên ufw và đặt lịch sao lưu hằng ngày vào `/var/backups/chu-nhiem` (giữ 30 bản). Cuối quá trình, mật khẩu đăng nhập
+được in ra **một lần** – hãy ghi lại. Không có tên miền: bỏ `--domain`, ứng dụng chạy ở `http://<IP>:3000` (chỉ nên dùng để thử).
+
+Chạy lại đúng lệnh trên để **cập nhật** lên bản mới nhất; dữ liệu, mật khẩu và cấu hình được giữ nguyên.
+Tuỳ chọn khác: `--password`, `--dir`, `--no-backup`, `--help`.
+
+## Cách 1 – Docker (thủ công)
 
 ```bash
 git clone https://github.com/doanhien1205/chu-nhiem.git && cd chu-nhiem

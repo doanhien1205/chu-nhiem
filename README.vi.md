@@ -43,7 +43,13 @@ npm run db:seed               # (tuỳ chọn) tạo lớp 7A mẫu với 36 h�
 npm run dev                   # API http://localhost:3000 + giao diện http://localhost:5173
 ```
 
-Triển khai lên máy chủ của trường (Docker, HTTPS, sao lưu): xem `docs/DEPLOY.md`.
+Triển khai lên VPS của trường bằng **một lệnh** (tự cài Docker, HTTPS, sao lưu hằng ngày; chạy lại để cập nhật):
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/doanhien1205/chu-nhiem/main/deploy/install.sh | sudo bash -s -- --domain sochunhiem.truong.edu.vn
+```
+
+Chi tiết: `docs/DEPLOY.md`.
 
 Chạy production (một tiến trình phục vụ cả API lẫn giao diện):
 
