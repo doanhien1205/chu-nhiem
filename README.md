@@ -103,6 +103,12 @@ echo "DOMAIN=sochunhiem.your-school.edu.vn" >> .env
 docker compose --profile https up -d       # automatic HTTPS with Caddy
 ```
 
+Or in one command on a fresh Ubuntu/Debian VPS (installs Docker, HTTPS, daily backups; re-run to update):
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/doanhien1205/chu-nhiem/main/deploy/install.sh | sudo bash -s -- --domain sochunhiem.your-school.edu.vn
+```
+
 Backups, security checklist and the parent-portal setup are in [`docs/DEPLOY.md`](docs/DEPLOY.md).
 
 ## 🧠 How it works
