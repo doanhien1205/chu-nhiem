@@ -1,92 +1,163 @@
-# Sổ chủ nhiệm – ứng dụng quản lý lớp cho giáo viên chủ nhiệm THCS
+<div align="center">
 
-Ứng dụng web chạy cục bộ (trên máy giáo viên hoặc một máy chủ nhỏ của trường) giúp **giáo viên chủ nhiệm (GVCN) cấp THCS** quản lý lớp theo
-**Thông tư 22/2021/TT-BGDĐT** (đánh giá học sinh THCS, THPT) và **Thông tư 19/2025/TT-BGDĐT** (khen thưởng, kỷ luật học sinh):
+<img src="docs/media/icon.png" width="112" alt="Sổ chủ nhiệm icon" />
 
-| Tính năng | Mô tả |
-|---|---|
-| **Học sinh & phụ huynh** | Hồ sơ học sinh, nhiều phụ huynh/học sinh (SĐT, Zalo), nhập/xuất Excel, miễn môn (GDTC…) |
-| **Bảng điểm** | Nhập ĐĐGtx / ĐĐGgk / ĐĐGck theo môn và học kì (số ĐĐGtx tự suy theo số tiết), ĐTBmhk, ĐTBmcn, xếp mức **Tốt/Khá/Đạt/Chưa đạt** (kể cả quy tắc điều chỉnh mức), kiểm tra lại trong hè, nhập/xuất Excel |
-| **Vi phạm & kỷ luật** | Danh mục lỗi (cấu hình), mức độ 1/2/3 theo TT19/2025, biện pháp Nhắc nhở / Phê bình / Yêu cầu viết bản tự kiểm điểm (có gợi ý leo thang), hoạt động hỗ trợ, điểm thi đua tuần, khen thưởng |
-| **Chuyên cần** | Điểm danh theo ngày (sáng/chiều), có phép/không phép, theo dõi mốc **45 buổi/năm** |
-| **Rèn luyện** | Xếp mức rèn luyện từng học kì (có gợi ý từ vi phạm/khen thưởng), tự xét cả năm theo bảng của TT22, rèn luyện lại trong hè |
-| **Tổng hợp** | Bảng tổng hợp học kì/cả năm, thống kê, danh hiệu **Học sinh Giỏi / Xuất sắc**, danh sách lên lớp / kiểm tra lại / rèn luyện hè / ở lại, xuất Excel, **in phiếu liên lạc** |
-| **Cảnh báo** | Điểm dưới 5 (ngưỡng sửa được), ĐTB môn < 5 hoặc < 3,5, môn nhận xét Chưa đạt, nguy cơ Chưa đạt, nghỉ nhiều (10/20/30/45 buổi), nghỉ không phép, vi phạm lặp lại, vi phạm nặng |
-| **Lớp học 3D** | Mô phỏng lớp học bằng Three.js: bàn ghế, bảng, cửa, cửa sổ, mỗi học sinh một nhân vật có tên; phủ trạng thái vắng/cảnh báo/check-in/sinh nhật; xoay, phóng to, 4 góc nhìn. Chế độ 2D kéo-thả để xếp chỗ, 5 cách tự xếp (theo tên, xen kẽ nam nữ, theo tổ, ngẫu nhiên, giữ chỗ khoá), in sơ đồ |
-| **Thiết bị IoT & camera** | Khai báo camera (HLS, MJPEG, iframe), cảm biến (nhiệt độ, độ ẩm, tiếng ồn, CO2), đầu đọc thẻ RFID; thiết bị gửi dữ liệu qua `/api/iot/*` bằng mã thiết bị; check-in tự động hoặc thủ công |
-| **Quỹ lớp & chi phí** | Khoản thu (quỹ lớp, bảo hiểm, đồng phục…), ghi nhận nộp tiền từng em hoặc hàng loạt, miễn giảm, sổ quỹ thu/chi có số dư luỹ kế, biểu đồ, xuất Excel, văn bản công khai quỹ gửi Zalo |
-| **Sổ chủ nhiệm điện tử** | Nhật ký tuần (gợi ý từ số liệu), sinh hoạt lớp, biên bản họp phụ huynh (in được), thông báo lớp (gửi Zalo), duyệt đơn xin phép (tự tạo chuyên cần có phép), sổ đầu bài, ban cán sự và các tổ, nhật ký liên lạc phụ huynh |
-| **Dấu vết số** | Mọi thay đổi đều ghi vào nhật ký hoạt động (ai, lúc nào, làm gì); hồ sơ học sinh có dòng thời gian gộp tin nhắn, liên lạc, vi phạm, nghỉ học, nộp tiền, check-in, đổi chỗ |
-| **Cổng phụ huynh** | `/phu-huynh`: phụ huynh đăng nhập bằng mã học sinh + SĐT, xem chỗ ngồi 3D của con (bạn khác chỉ hiện chữ cái đầu), điểm, chuyên cần, quỹ, thông báo; gửi đơn xin phép và góp ý. GVCN chọn nội dung chia sẻ trong Cài đặt |
-| **Nhắn tin Zalo** | Mẫu tin (điểm thấp, vi phạm, nghỉ học, phiếu liên lạc, khen thưởng…), gửi cho từng phụ huynh qua **Zalo OA**, **ZNS/ZBS** hoặc **thủ công** (sao chép + mở Zalo), nhật ký gửi |
+# Sổ chủ nhiệm · Homeroom Teacher's Book
 
-Toàn bộ quy tắc tính điểm/xếp mức được đối chiếu với toàn văn Thông tư – xem `docs/TT22-RULES.md` và thư mục `docs/research/`.
+**The class register a Vietnamese homeroom teacher actually needs: grades computed exactly as Circular 22/2021 says, a 3D classroom where every student sits in their real seat, a class fund ledger, a digital paper trail — and a portal where parents check on their own child.**
 
-## Cài đặt và chạy
+[![CI](https://img.shields.io/github/actions/workflow/status/doanhien1205/chu-nhiem/ci.yml?branch=main&style=for-the-badge&label=build&labelColor=0f1626)](https://github.com/doanhien1205/chu-nhiem/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/doanhien1205/chu-nhiem?style=for-the-badge&color=3363f5&labelColor=0f1626)](https://github.com/doanhien1205/chu-nhiem/releases)
+[![License](https://img.shields.io/github/license/doanhien1205/chu-nhiem?style=for-the-badge&color=3363f5&labelColor=0f1626)](LICENSE)
+[![Tests](https://img.shields.io/badge/tests-401_passing-3363f5?style=for-the-badge&labelColor=0f1626)](#-quality)
 
-Yêu cầu: Node.js ≥ 20.11 (khuyến nghị 22), npm.
+[![Stars](https://img.shields.io/github/stars/doanhien1205/chu-nhiem?style=for-the-badge&logo=github&color=3363f5&labelColor=0f1626)](https://github.com/doanhien1205/chu-nhiem/stargazers)
+[![Forks](https://img.shields.io/github/forks/doanhien1205/chu-nhiem?style=for-the-badge&logo=github&color=3363f5&labelColor=0f1626)](https://github.com/doanhien1205/chu-nhiem/network/members)
+[![Last commit](https://img.shields.io/github/last-commit/doanhien1205/chu-nhiem?style=for-the-badge&color=3363f5&labelColor=0f1626)](https://github.com/doanhien1205/chu-nhiem/commits/main)
+[![Issues](https://img.shields.io/github/issues/doanhien1205/chu-nhiem?style=for-the-badge&color=3363f5&labelColor=0f1626)](https://github.com/doanhien1205/chu-nhiem/issues)
+
+![React](https://img.shields.io/badge/React_19-0f1626?style=flat-square&logo=react&logoColor=8fb0ff)
+![Three.js](https://img.shields.io/badge/Three.js-0f1626?style=flat-square&logo=threedotjs&logoColor=8fb0ff)
+![TypeScript](https://img.shields.io/badge/TypeScript-0f1626?style=flat-square&logo=typescript&logoColor=8fb0ff)
+![Vite](https://img.shields.io/badge/Vite-0f1626?style=flat-square&logo=vite&logoColor=8fb0ff)
+![Tailwind CSS](https://img.shields.io/badge/Tailwind_4-0f1626?style=flat-square&logo=tailwindcss&logoColor=8fb0ff)
+![Hono](https://img.shields.io/badge/Hono-0f1626?style=flat-square&logo=hono&logoColor=8fb0ff)
+![SQLite](https://img.shields.io/badge/SQLite-0f1626?style=flat-square&logo=sqlite&logoColor=8fb0ff)
+![Docker](https://img.shields.io/badge/Docker-0f1626?style=flat-square&logo=docker&logoColor=8fb0ff)
+![Zalo](https://img.shields.io/badge/Zalo-0f1626?style=flat-square&logo=zalo&logoColor=8fb0ff)
+
+[Demo](#-demo) · [Features](#-features) · [Quick start](#-quick-start) · [Deploy](#-deploy-for-a-school) · [How it works](#-how-it-works) · [Tiếng Việt](README.vi.md)
+
+<br />
+
+<img src="docs/media/demo.gif" width="760" alt="The 3D classroom: 35 students at their desks with name tags, warning rings under some chairs, the camera orbiting the room" />
+
+<sub>The seating chart of class 7A in 3D. Rings under a chair flag absences and academic warnings; drag to orbit, scroll to zoom.</sub>
+
+</div>
+
+---
+
+## ✨ What is this?
+
+**Sổ chủ nhiệm** (*"the homeroom book"*) is a self-hosted web app for lower-secondary (THCS) homeroom teachers in Vietnam. It replaces the paper register, the grade spreadsheet, the class-fund notebook and the stream of individual Zalo messages with one place that **keeps a record of everything**.
+
+The grading engine follows **Circular 22/2021/TT-BGDĐT** to the letter — including the rule that lifts a student's level when a single subject drags it down two levels — and discipline follows **Circular 19/2025/TT-BGDĐT**. Every rule is cross-checked against the full text of the circulars, cited in [`docs/TT22-RULES.md`](docs/TT22-RULES.md).
+
+Parents get their own **portal**: sign in with the student code and their phone number, see where their child sits in the 3D classroom (classmates are shown only by initial), their grades, attendance and fund payments, and send a leave request from their phone.
+
+## 🎬 Demo
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/media/dashboard.jpg" alt="Dashboard with class size, warnings, recent violations and weekly ranking" /><p align="center"><b>Dashboard</b> · what needs attention today</p></td>
+    <td width="50%"><img src="docs/media/scores.jpg" alt="Grade sheet with low scores in red" /><p align="center"><b>Grades</b> · type like Excel, averages update live</p></td>
+  </tr>
+  <tr>
+    <td><img src="docs/media/summary.jpg" alt="Term summary with charts" /><p align="center"><b>Summary</b> · levels, rankings, printable report cards</p></td>
+    <td><img src="docs/media/seating2d.jpg" alt="2D seating editor with drag-and-drop" /><p align="center"><b>Seating</b> · drag to swap, five auto-arrange rules</p></td>
+  </tr>
+  <tr>
+    <td><img src="docs/media/fund.jpg" alt="Class fund overview with balance and charts" /><p align="center"><b>Class fund</b> · who paid, what was spent, the balance</p></td>
+    <td><img src="docs/media/journal.jpg" alt="Homeroom journal with weekly summary" /><p align="center"><b>Homeroom journal</b> · weekly log written from the data</p></td>
+  </tr>
+</table>
+
+<div align="center">
+<img src="docs/media/phone.jpg" width="860" alt="Four phone screens of the parent portal: sign in, overview, the child's seat in 3D, grades" />
+<br /><sub>The parent portal on a phone: sign in, overview, my child's seat, grades.</sub>
+</div>
+
+## 🧩 Features
+
+- **Circular 22 grading engine** — term and year averages with exact half-up rounding, the four levels (Good / Fair / Pass / Fail) with the single-subject adjustment rule, conduct for the whole year from the official 16-case table, promotion, summer re-tests and honours. 227 unit tests on the rules alone.
+- **3D classroom** — Three.js scene built from the room layout: desks, board, door, windows, cameras, and one figure per student at their seat. Overlays for today's absences, warnings, check-ins and birthdays; a 2D drag-and-drop editor with five auto-arrange rules and a printable chart.
+- **Warnings that matter** — scores under 5 (configurable), averages under 3.5, approaching the 45-absence limit, repeated violations.
+- **Discipline by Circular 19/2025** — violation levels 1–3 and the escalation reminder → criticism → self-review, with support activities and family confirmation.
+- **Zalo for parents** — templates for low scores, violations, absences and report cards, sent through a Zalo Official Account, ZNS/ZBS templates, or by hand (copy + open chat) for teachers without an OA. Every message is logged.
+- **Class fund & expenses** — collections per student, exemptions, an income/expense ledger with running balance, Excel export and a public statement to send to parents.
+- **Digital paper trail** — every change is written to an activity log; each student has a timeline of messages, calls, violations, absences, payments and seat changes.
+- **Homeroom journal** — weekly log, class meetings and parent-meeting minutes (printable), announcements, leave requests that become excused absences when approved, the lesson register, class officers and groups.
+- **IoT ready** — register cameras (HLS / MJPEG), environment sensors and RFID readers; devices post readings and check-ins to `/api/iot/*` with their own token.
+- **Excel in and out** — import students and grades from the school's spreadsheets, export everything back.
+- **Self-hosted, private by default** — one Node process and one SQLite file; parent portal off until the teacher enables it.
+
+## 🚀 Quick start
 
 ```bash
+git clone https://github.com/doanhien1205/chu-nhiem.git
+cd chu-nhiem
 npm install
-cp .env.example .env          # sửa nếu cần (mật khẩu, cổng, Zalo)
-npm run db:seed               # (tuỳ chọn) tạo lớp 7A mẫu với 36 học sinh, điểm, vi phạm, nghỉ học
-npm run dev                   # API http://localhost:3000 + giao diện http://localhost:5173
+npm run db:seed      # sample class 7A: 36 students, a term of grades, fund, seating, devices
+npm run dev          # app http://localhost:5173 · API http://localhost:3000
 ```
 
-Triển khai lên máy chủ của trường (Docker, HTTPS, sao lưu): xem `docs/DEPLOY.md`.
+Requires Node.js 20.11+ (22 recommended). Copy `.env.example` to `.env` to set a password, the public URL and Zalo credentials.
 
-Chạy production (một tiến trình phục vụ cả API lẫn giao diện):
+## 🏫 Deploy for a school
 
 ```bash
-npm run build
-npm start                     # http://localhost:3000
+cp .env.example .env                       # APP_PASSWORD, SESSION_SECRET, PUBLIC_BASE_URL
+docker compose up -d --build               # app on 127.0.0.1:3000
+echo "DOMAIN=sochunhiem.your-school.edu.vn" >> .env
+docker compose --profile https up -d       # automatic HTTPS with Caddy
 ```
 
-Dữ liệu nằm trong file SQLite `data/chu-nhiem.db` (sao lưu file này là đủ). Lệnh khác: `npm run db:reset -- --yes` (xoá và seed lại),
-`npm run db:seed -- --hk2` (seed đủ cả năm để xem tổng kết), `npm test`, `npm run typecheck`, `npm run e2e` (Playwright).
+Backups, security checklist and the parent-portal setup are in [`docs/DEPLOY.md`](docs/DEPLOY.md).
 
-### Bảo mật
-Dữ liệu chứa số điện thoại phụ huynh và kết quả học tập của trẻ em. Hãy đặt `APP_PASSWORD` trong `.env` (hoặc trong Cài đặt → Bảo mật) để yêu cầu đăng nhập,
-và chỉ mở ứng dụng ra Internet qua HTTPS. Thông tư 22 (Điều 20) yêu cầu GVCN **thông báo riêng** cho cha mẹ học sinh – ứng dụng luôn gửi tin cá nhân, không gửi nhóm.
+## 🧠 How it works
 
-## Gửi tin Zalo cho phụ huynh – chọn kênh
-
-| Kênh | Dành cho | Điều kiện |
-|---|---|---|
-| **Gửi thủ công** (mặc định) | Giáo viên cá nhân | Không cần đăng ký. Ứng dụng soạn tin, sao chép nội dung và mở `https://zalo.me/<SĐT>`; giáo viên bấm "Đã gửi" |
-| **Zalo Official Account** | Nhà trường có OA đã xác thực | Ứng dụng tại developers.zalo.me liên kết với OA (gói Tăng trưởng/Toàn diện), phụ huynh đã quan tâm OA và tương tác trong 7 ngày (miễn phí trong 48 giờ). Kết nối bằng OAuth trong Cài đặt → Zalo; webhook `/api/zalo/webhook` để tự ghép phụ huynh |
-| **ZNS / ZBS Template** | Nhà trường có tài khoản ZBS | Mẫu tin được Zalo duyệt, gửi theo số điện thoại, có phí mỗi tin |
-| **Giả lập** | Dùng thử | Luôn "gửi thành công", không gửi thật |
-
-Zalo cá nhân không có API chính thức; ứng dụng **không** dùng thư viện không chính thức (nguy cơ khoá tài khoản).
-
-## Thiết bị IoT (tuỳ chọn)
-
-Khai báo thiết bị ở trang Sơ đồ lớp → Thiết bị & IoT. Mã thiết bị chỉ hiện một lần khi tạo. Dữ liệu mẫu có sẵn mã demo
-`demo-camera-token`, `demo-sensor-token`, `demo-rfid-token`.
-
-```bash
-curl -X POST http://localhost:3000/api/iot/telemetry -H "X-Device-Token: demo-sensor-token" \
-  -H "Content-Type: application/json" -d '{"metrics":{"temperature":28.5,"humidity":70,"co2":800}}'
-curl -X POST http://localhost:3000/api/iot/checkin -H "X-Device-Token: demo-rfid-token" \
-  -H "Content-Type: application/json" -d '{"studentCode":"HS001"}'
+```mermaid
+flowchart LR
+  ui([React SPA<br/>teacher]) --> api
+  portal([Parent portal<br/>mobile]) --> api
+  devices([Cameras · sensors · RFID]) --> iot{{"IoT API<br/>device token"}}
+  iot --> api
+  api[Hono API] --> engine[[Circular 22 engine<br/>pure functions]]
+  api --> db[(SQLite<br/>Drizzle)]
+  api --> zalo([Zalo OA · ZNS · manual])
+  api --> log[(Activity log)]
+  engine --> alerts[Warnings · summary · report cards]
 ```
 
-Camera trong lớp cần phát luồng HLS (`.m3u8`) hoặc MJPEG qua HTTP; luồng RTSP phải chuyển đổi trước (ví dụ bằng MediaMTX). Trước khi lắp camera,
-nhà trường cần thông báo và có sự đồng ý của phụ huynh theo Luật Bảo vệ dữ liệu cá nhân 2025; ứng dụng không ghi hình, chỉ hiển thị luồng.
+- **The rules are pure functions.** [`src/domain`](src/domain) has no database or UI: every average, level, adjustment, promotion and warning is a tested function the server and the browser both use.
+- **One contract.** Types and zod schemas in [`src/shared`](src/shared) are shared by API and client, so a field cannot drift between them.
+- **Privacy by construction.** Parent sessions are separate signed cookies scoped to one student; the portal never returns another child's name.
 
-## Cấu trúc mã nguồn
+| | |
+| :-- | :-- |
+| [`src/domain/`](src/domain) | Circular 22 engine: rounding, averages, levels, conduct, promotion, honours, alerts |
+| [`src/server/`](src/server) | Hono API, Drizzle + SQLite, Zalo integration, Excel, seeding |
+| [`src/client/`](src/client) | React app: grades, seating, fund, journal, settings |
+| [`src/client/components/classroom3d/`](src/client/components/classroom3d) | The Three.js classroom and its 2D twin |
+| [`src/client/portal/`](src/client/portal) | Parent portal |
+| [`docs/`](docs) | Design, rules table, deployment guide, sourced research on the regulations |
 
-```
-src/shared/   kiểu dữ liệu, zod schema, hằng số (môn học, danh mục lỗi, mẫu tin) dùng chung client/server
-src/domain/   engine TT22: ĐTB, xếp mức, điều chỉnh, rèn luyện, khen thưởng, lên lớp, cảnh báo, thi đua, kỷ luật (có test)
-src/server/   Hono API (/api), Drizzle + SQLite, dịch vụ Zalo, Excel, seed
-src/client/   React + Vite + Tailwind (SPA tiếng Việt)
-tests/        test API (vitest, SQLite in-memory) và e2e (Playwright)
-docs/         DESIGN.md, TT22-RULES.md, research/ (đặc tả văn bản pháp quy có nguồn)
-```
+## ✅ Quality
 
-## Giới hạn và lưu ý
-- Thông tư 89/2026/TT-BGDĐT (hiệu lực 01/12/2026) không đổi công thức tính điểm; các nội dung mới (Học bạ số, đề chung của Sở cho lớp 9, kiểm tra trên máy) nằm ngoài phạm vi ứng dụng.
-- Điểm thi đua, danh mục lỗi, điểm trừ/cộng là quy ước của từng trường – đều cấu hình được; gợi ý mức rèn luyện chỉ để tham khảo, GVCN quyết định.
-- Ứng dụng dành cho một GVCN (một người dùng); không thay thế phần mềm quản lý của Sở/trường (VnEdu, SMAS) – có thể nhập điểm từ Excel xuất ra từ các hệ thống đó.
+| Check | Result |
+| :-- | :-- |
+| `npm test` | 401 tests (rules engine + every API route) |
+| `npm run typecheck` | strict TypeScript, server and client |
+| `npm run e2e` | Playwright walks all 14 pages and the parent sign-in |
+| CI | typecheck, tests and build on every pull request |
+
+## 🗺 Roadmap
+
+- [ ] Several teachers per school, each with their own classes
+- [ ] Digital transcript (Học bạ số) export once the Ministry's format is published
+- [ ] Push notifications for the parent portal
+- [ ] Import timetables and grades directly from VnEdu / SMAS exports
+- [ ] English interface
+
+## 🙏 Credits
+
+- Regulations: Circular 22/2021/TT-BGDĐT, Circular 19/2025/TT-BGDĐT and Circular 89/2026/TT-BGDĐT of the Ministry of Education and Training.
+- Built with [React](https://react.dev), [Three.js](https://threejs.org), [Hono](https://hono.dev), [Drizzle](https://orm.drizzle.team), [Tailwind CSS](https://tailwindcss.com) and [Lucide](https://lucide.dev) icons.
+- Messaging: [Zalo Official Account API](https://developers.zalo.me).
+
+## 📄 License
+
+[MIT](LICENSE). Changes are tracked in the [changelog](CHANGELOG.md).
+
+Student data belongs to the school and the families. Host it in Vietnam, protect it with a password and HTTPS, and get parents' consent before connecting classroom cameras (Personal Data Protection Law 2025).

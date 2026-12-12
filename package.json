@@ -1,8 +1,25 @@
 {
   "name": "chu-nhiem",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "private": true,
-  "description": "Ứng dụng quản lý lớp dành cho giáo viên chủ nhiệm THCS (theo Thông tư 22/2021/TT-BGDĐT): điểm số, vi phạm, rèn luyện, tổng hợp, cảnh báo, nhắn tin Zalo cho phụ huynh.",
+  "description": "Homeroom teacher's book for Vietnamese lower-secondary schools: Circular 22 grading, 3D classroom seating, class fund, Zalo messages and a parent portal.",
+  "license": "MIT",
+  "author": "doanhien1205 (Cô Giáo Học Code)",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/doanhien1205/chu-nhiem.git"
+  },
+  "homepage": "https://github.com/doanhien1205/chu-nhiem#readme",
+  "keywords": [
+    "education",
+    "vietnam",
+    "thong-tu-22",
+    "homeroom",
+    "gradebook",
+    "threejs",
+    "zalo",
+    "school"
+  ],
   "type": "module",
   "engines": {
     "node": ">=20.11"
